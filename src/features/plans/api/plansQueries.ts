@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useDispatch } from 'react-redux';
 import { apiRequest } from '@/shared/api/httpClient';
-import { baseApi } from '@/shared/api/baseApi';
+import { queryKeys } from '@/shared/api/queryKeys';
 import type { Plan, PlanInput } from '@/features/plans/types';
 
 type PlansResponse = {
@@ -11,7 +10,7 @@ type PlansResponse = {
 };
 
 export const planKeys = {
-    all: ['plans'] as const,
+    all: queryKeys.plans,
     list: () => [...planKeys.all, 'list'] as const,
 };
 
@@ -27,16 +26,17 @@ export const usePlansQuery = ({ enabled = true } = {}) => useQuery({
     enabled,
 });
 
-// Plans are embedded in subscriptions, so changing a plan refreshes both caches,
-// plus the RTK Query "Plans" tag used by membersApi.
+// Plans are embedded in subscriptions, so changing a plan refreshes both caches.
 const useInvalidatePlans = () => {
     const queryClient = useQueryClient();
-    const dispatch = useDispatch();
 
     return () => {
-        queryClient.invalidateQueries({ queryKey: planKeys.all });
-        queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
-        dispatch(baseApi.util.invalidateTags(['Plans']));
+        return Promise.all([
+            queryClient.invalidateQueries({ queryKey: planKeys.all }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.members }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
+        ]);
     };
 };
 

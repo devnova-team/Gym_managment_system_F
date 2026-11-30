@@ -1,11 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useDispatch } from 'react-redux';
 import { apiRequest } from '@/shared/api/httpClient';
-import { baseApi } from '@/shared/api/baseApi';
+import { queryKeys } from '@/shared/api/queryKeys';
 import { toList } from '@/shared/utils/apiResponse';
 
 export const attendanceKeys = {
-    all: ['attendance'] as const,
+    all: queryKeys.attendance,
     today: (page) => [...attendanceKeys.all, 'today', page] as const,
     inside: (page) => [...attendanceKeys.all, 'inside', page] as const,
 };
@@ -42,14 +41,16 @@ export const useCurrentlyInsideQuery = ({ page = 1 } = {}) => useQuery({
 // Mutations
 // ---------------------------------------------------------------------
 
-// Refreshes the attendance lists, plus RTK Query screens whose data depends on attendance.
+// Refresh attendance and the related dashboard/member data after attendance changes.
 const useInvalidateAttendance = () => {
     const queryClient = useQueryClient();
-    const dispatch = useDispatch();
 
     return () => {
-        queryClient.invalidateQueries({ queryKey: attendanceKeys.all });
-        dispatch(baseApi.util.invalidateTags(['Attendance', 'Dashboard', 'Members']));
+        return Promise.all([
+            queryClient.invalidateQueries({ queryKey: attendanceKeys.all }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.members }),
+        ]);
     };
 };
 

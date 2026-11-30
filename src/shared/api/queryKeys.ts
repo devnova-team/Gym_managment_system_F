@@ -1,0 +1,15 @@
+export const queryKeys = {
+    attendance: ['attendance'] as const,
+    communication: ['communication'] as const,
+    dashboard: ['dashboard'] as const,
+    equipment: ['equipment'] as const,
+    expenses: ['expenses'] as const,
+    members: ['members'] as const,
+    plans: ['plans'] as const,
+    reminders: ['reminders'] as const,
+    reports: ['reports'] as const,
+    shifts: ['shifts'] as const,
+    staff: ['staff'] as const,
+    store: ['store'] as const,
+    subscriptions: ['subscriptions'] as const,
+};

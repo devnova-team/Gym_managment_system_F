@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { useGetEquipmentQuery } from '@/features/equipment/api/rtkEndpoints';
+import { useEquipmentQuery } from '@/features/equipment/api/equipmentQueries';
 
 const Equipment = () => {
     const { t } = useTranslation();
-    const { data: _equipment } = useGetEquipmentQuery();
+    const { data: _equipment } = useEquipmentQuery();
 
     return (
         <div className="space-y-4">

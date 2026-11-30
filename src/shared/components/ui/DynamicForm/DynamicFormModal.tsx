@@ -39,6 +39,9 @@ const DynamicFormModal = ({
       centered
       size={size}
       radius="lg"
+      closeOnClickOutside={!isLoading}
+      closeOnEscape={!isLoading}
+      withCloseButton={!isLoading}
       overlayProps={{
         backgroundOpacity: 0.55,
         blur: 4,

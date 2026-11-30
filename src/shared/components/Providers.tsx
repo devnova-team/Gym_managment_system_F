@@ -1,12 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MantineProvider } from '@mantine/core';
-import { Provider } from 'react-redux';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { makeStore } from '@/shared/state/store';
 import { makeQueryClient } from '@/shared/api/queryClient';
-import { setupListeners } from '@reduxjs/toolkit/query';
 import { AuthProvider } from '@/features/auth/context/AuthProvider';
 import { LanguageProvider } from '@/shared/providers/LanguageContext';
 import { ThemeProvider, useTheme } from '@/shared/providers/ThemeContext';
@@ -48,20 +45,15 @@ function ThemedProviders({ children }) {
 }
 
 export default function Providers({ children }) {
-    const [store] = useState(makeStore);
     const [queryClient] = useState(makeQueryClient);
 
-    useEffect(() => setupListeners(store.dispatch), [store]);
-
     return (
-        <Provider store={store}>
-            <QueryClientProvider client={queryClient}>
-                <AuthProvider>
-                    <ThemeProvider>
-                        <ThemedProviders>{children}</ThemedProviders>
-                    </ThemeProvider>
-                </AuthProvider>
-            </QueryClientProvider>
-        </Provider>
+        <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+                <ThemeProvider>
+                    <ThemedProviders>{children}</ThemedProviders>
+                </ThemeProvider>
+            </AuthProvider>
+        </QueryClientProvider>
     );
 }

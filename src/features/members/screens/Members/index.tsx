@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Skeleton, Button } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
@@ -6,251 +6,275 @@ import { HiOutlinePlus } from "react-icons/hi2";
 
 import { memberValidationSchema } from "@/features/members/screens/Members/validation/MemberValidation";
 import { getMemberFields } from "@/features/members/screens/Members/validation/memberFields";
-
-// =====================================================================
-// TEMPORARY: Mock data. لما الـ API يشتغل، شيل السطر ده وفعّل اللي تحته.
-// =====================================================================
-import { MOCK_MEMBERS_RESPONSE } from "@/features/members/screens/Members/mockData";
-// import { useGetMembersQuery } from "@/features/members/api/rtkEndpoints";
+import {
+  useMembersQuery,
+  useCreateMemberMutation,
+  useUpdateMemberMutation,
+  useDeleteMemberMutation,
+} from "@/features/members/api/membersQueries";
+import { useSubscriptionsQuery } from "@/features/subscriptions/api/subscriptionsQueries";
+import { getSubscriptionStatus } from "@/features/subscriptions/utils/subscriptionStatus";
+import { useToast } from "@/shared/providers/ToastContext";
+import { getApiErrorMessage } from "@/shared/utils/apiErrors";
 
 import MembersFilter from "@/features/members/screens/Members/MembersFilter";
 import MembersTable from "@/features/members/screens/Members/MembersTable";
 import DynamicFormModal from "@/shared/components/ui/DynamicForm/DynamicFormModal";
-import DeleteConfirmModal from "@/features/members/screens/Members/modals/DeleteConfirmModal"; // ← ADDED
+import DeleteConfirmModal from "@/features/members/screens/Members/modals/DeleteConfirmModal";
 
-// =====================================================================
-// TEMPORARY: Mutations. لما السيرفر يشتغل، شيل التعليق عن السطرين دول.
-// =====================================================================
-// import {
-//   useCreateMemberMutation,
-//   useUpdateMemberMutation,
-//   useDeleteMemberMutation, // ← ADDED (معلّق)
-// } from "@/features/members/api/rtkEndpoints";
+const ITEMS_PER_PAGE = 25;
 
-const ITEMS_PER_PAGE = 10;
+const getTodayDate = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const pickLatestSubscription = (current, candidate) => {
+  if (!current) return candidate;
+  const currentEnd = String(current.end_date ?? "").slice(0, 10);
+  const candidateEnd = String(candidate.end_date ?? "").slice(0, 10);
+  if (candidateEnd > currentEnd) return candidate;
+  if (candidateEnd === currentEnd && Number(candidate.id) > Number(current.id)) {
+    return candidate;
+  }
+  return current;
+};
 
 const Members = () => {
   const { t } = useTranslation();
+  const { toast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [membershipTypeFilter, setMembershipTypeFilter] = useState("all");
+  const [planFilter, setPlanFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // =====================================================================
-  // NEW: Members state (بيبدأ من الـ Mock، والـ Add/Edit بيعدّلوا عليه)
-  // لما السيرفر يشتغل، الـ state ده يتشال، والبيانات تيجي من useGetMembersQuery
-  // =====================================================================
-  const [membersList, setMembersList] = useState(MOCK_MEMBERS_RESPONSE.data);
-  // =====================================================================
-
-  // =====================================================================
-  // Modal state
-  // =====================================================================
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState(null);
 
-  // ← ADDED: Delete modal state
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deletingMember, setDeletingMember] = useState(null);
-  // =====================================================================
 
-  // =====================================================================
-  // Mutations (معلّقين)
-  // =====================================================================
-  // const [createMember, { isLoading: isCreating }] = useCreateMemberMutation();
-  // const [updateMember, { isLoading: isUpdating }] = useUpdateMemberMutation();
-  // const [deleteMember, { isLoading: isDeleting }] = useDeleteMemberMutation(); // ← ADDED (معلّق)
-  // =====================================================================
+  // Synchronous locks prevent duplicate requests from rapid multi-clicks before React re-renders.
+  const isSubmittingRef = useRef(false);
+  const isDeletingRef = useRef(false);
 
-  // Debounce البحث
-  const [debouncedSearch] = useDebouncedValue(searchQuery, 300);
+  const [debouncedSearch] = useDebouncedValue(searchQuery.trim().toLowerCase(), 250);
 
-  // =====================================================================
-  // MODIFIED: الفلترة والـ pagination بيشتغلوا على membersList (state)
-  // =====================================================================
-  const { data, isLoading, isError } = useMemo(() => {
-    const allMembers = membersList;
+  const {
+    data: rawMembers = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useMembersQuery();
 
-    const filtered = allMembers.filter((member) => {
+  const { data: subscriptions = [] } = useSubscriptionsQuery({
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+  const createMemberMutation = useCreateMemberMutation();
+  const updateMemberMutation = useUpdateMemberMutation();
+  const deleteMemberMutation = useDeleteMemberMutation();
+
+  const isSaving = createMemberMutation.isPending || updateMemberMutation.isPending;
+  const isDeleting = deleteMemberMutation.isPending;
+
+  const { enrichedMembers, planOptions } = useMemo(() => {
+    const latestSubByMember = new Map();
+    const plansMap = new Map();
+
+    for (const sub of subscriptions) {
+      const memberId = sub?.member?.id;
+      if (memberId !== undefined && memberId !== null) {
+        const key = String(memberId);
+        latestSubByMember.set(key, pickLatestSubscription(latestSubByMember.get(key), sub));
+      }
+      if (sub?.plan?.id !== undefined && sub?.plan?.name) {
+        plansMap.set(String(sub.plan.id), sub.plan.name);
+      }
+    }
+
+    const enriched = rawMembers.map((member) => {
+      const latestSub = latestSubByMember.get(String(member.id));
+      if (!latestSub) {
+        return {
+          ...member,
+          status: "no_subscription",
+          planId: null,
+          planName: null,
+          planType: null,
+        };
+      }
+
+      const subStatus = getSubscriptionStatus(latestSub.end_date);
+      return {
+        ...member,
+        status: subStatus === "expired" ? "expired" : "active",
+        planId: latestSub.plan?.id != null ? String(latestSub.plan.id) : null,
+        planName: latestSub.plan?.name ?? null,
+        planType: latestSub.plan?.type ?? null,
+      };
+    });
+
+    const options = Array.from(plansMap.entries())
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+
+    return { enrichedMembers: enriched, planOptions: options };
+  }, [rawMembers, subscriptions]);
+
+  const { paginatedMembers, totalCount, totalPages, safePage } = useMemo(() => {
+    const filtered = enrichedMembers.filter((member) => {
       const matchesSearch =
         !debouncedSearch ||
-        member.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        member.nameAr?.includes(debouncedSearch) ||
-        member.phone.includes(debouncedSearch);
+        member.name?.toLowerCase().includes(debouncedSearch) ||
+        member.phone?.includes(debouncedSearch);
 
       const matchesStatus =
         statusFilter === "all" || member.status === statusFilter;
 
-      const matchesType =
-        membershipTypeFilter === "all" ||
-        member.membershipType === membershipTypeFilter;
+      const matchesPlan =
+        planFilter === "all" || member.planId === planFilter;
 
-      return matchesSearch && matchesStatus && matchesType;
+      return matchesSearch && matchesStatus && matchesPlan;
     });
 
-    const start = (currentPage - 1) * ITEMS_PER_PAGE;
-    const paginated = filtered.slice(start, start + ITEMS_PER_PAGE);
+    const pages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+    const page = Math.min(currentPage, pages);
+    const start = (page - 1) * ITEMS_PER_PAGE;
 
     return {
-      data: {
-        data: paginated,
-        pagination: {
-          currentPage,
-          totalPages: Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1,
-          limit: ITEMS_PER_PAGE,
-        },
-        count: filtered.length,
-      },
-      isLoading: false,
-      isError: false,
+      paginatedMembers: filtered.slice(start, start + ITEMS_PER_PAGE),
+      totalCount: filtered.length,
+      totalPages: pages,
+      safePage: page,
     };
-  }, [
-    membersList,
-    debouncedSearch,
-    statusFilter,
-    membershipTypeFilter,
-    currentPage,
-  ]);
-  // =====================================================================
+  }, [enrichedMembers, debouncedSearch, statusFilter, planFilter, currentPage]);
 
-  // =====================================================================
-  // PRODUCTION: فعّل ده لما السيرفر يشتغل
-  // =====================================================================
-  // const { data, isLoading, isError } = useGetMembersQuery({
-  //   search: debouncedSearch || undefined,
-  //   status: statusFilter !== "all" ? statusFilter : undefined,
-  //   membershipType: membershipTypeFilter !== "all" ? membershipTypeFilter : undefined,
-  //   page: currentPage,
-  //   limit: ITEMS_PER_PAGE,
-  // });
-  // =====================================================================
-
-  // صفّر الصفحة لما تتغير أي فلتر
-  useEffect(() => {
+  const handleSearchChange = useCallback((value) => {
+    setSearchQuery(value);
     setCurrentPage(1);
-  }, [debouncedSearch, statusFilter, membershipTypeFilter]);
+  }, []);
 
-  const members = data?.data || [];
-  const pagination = data?.pagination;
+  const handleStatusChange = useCallback((value) => {
+    setStatusFilter(value || "all");
+    setCurrentPage(1);
+  }, []);
 
-  // =====================================================================
-  // Handlers
-  // =====================================================================
+  const handlePlanChange = useCallback((value) => {
+    setPlanFilter(value || "all");
+    setCurrentPage(1);
+  }, []);
 
-  const handleAddClick = () => {
+  const handleAddClick = useCallback(() => {
     setEditingMember(null);
     setIsFormModalOpen(true);
-  };
+  }, []);
 
-  const handleEditClick = (member) => {
+  const handleEditClick = useCallback((member) => {
     setEditingMember(member);
     setIsFormModalOpen(true);
-  };
+  }, []);
 
-  const handleCloseModal = () => {
+  const handleCloseModal = useCallback(() => {
+    if (isSubmittingRef.current) return;
     setIsFormModalOpen(false);
     setEditingMember(null);
-  };
+  }, []);
 
-  // =====================================================================
-  // MODIFIED: handleFormSubmit بيعدّل الـ membersList state
-  // =====================================================================
-  const handleFormSubmit = (formData) => {
-    if (editingMember) {
-      // ==================== EDIT ====================
-      setMembersList((prev) =>
-        prev.map((m) =>
-          m.id === editingMember.id ? { ...m, ...formData } : m,
-        ),
-      );
-    } else {
-      // ==================== ADD ====================
-      const newMember = {
-        id: `member-${Date.now()}`,
-        name: formData.name,
-        nameAr: formData.nameAr || formData.name,
-        phone: formData.phone,
-        email: formData.email,
-        join_date: formData.join_date,
-        photo_url: formData.photo_url || "",
-        status: "active",
-        membershipType: "Monthly",
-        createdAt: new Date().toISOString(),
-      };
-      setMembersList((prev) => [newMember, ...prev]);
+  const defaultValues = useMemo(
+    () =>
+      editingMember
+        ? {
+            id: editingMember.id,
+            name: editingMember.name || "",
+            phone: editingMember.phone || "",
+            join_date: String(editingMember.join_date || "").slice(0, 10),
+          }
+        : {
+            name: "",
+            phone: "",
+            join_date: getTodayDate(),
+          },
+    [editingMember],
+  );
+
+  const fields = useMemo(() => getMemberFields(t), [t]);
+
+  const handleFormSubmit = async (formData) => {
+    if (isSubmittingRef.current || isSaving) return;
+    isSubmittingRef.current = true;
+
+    const payload = {
+      name: formData.name.trim(),
+      phone: formData.phone.trim(),
+      join_date: String(formData.join_date).slice(0, 10),
+    };
+
+    try {
+      if (editingMember) {
+        const patch: Record<string, string> = {};
+        if (payload.name !== editingMember.name) patch.name = payload.name;
+        if (payload.phone !== editingMember.phone) patch.phone = payload.phone;
+        if (payload.join_date !== String(editingMember.join_date || "").slice(0, 10)) {
+          patch.join_date = payload.join_date;
+        }
+
+        if (Object.keys(patch).length === 0) {
+          setIsFormModalOpen(false);
+          setEditingMember(null);
+          return;
+        }
+
+        await updateMemberMutation.mutateAsync({ id: editingMember.id, ...patch });
+        toast.success(t("members.updateSuccess", "Member updated successfully."));
+      } else {
+        await createMemberMutation.mutateAsync(payload);
+        toast.success(t("members.createSuccess", "Member added successfully."));
+      }
+
+      setIsFormModalOpen(false);
+      setEditingMember(null);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t));
+    } finally {
+      isSubmittingRef.current = false;
     }
-    handleCloseModal();
   };
-  // =====================================================================
 
-  // =====================================================================
-  // PRODUCTION handleFormSubmit
-  // =====================================================================
-  // const handleFormSubmit = async (formData) => {
-  //   try {
-  //     if (editingMember) {
-  //       await updateMember({ id: editingMember.id, ...formData }).unwrap();
-  //     } else {
-  //       await createMember(formData).unwrap();
-  //     }
-  //     handleCloseModal();
-  //   } catch (err) {
-  //     console.error("Failed to save member:", err);
-  //   }
-  // };
-  // =====================================================================
-
-  // =====================================================================
-  // ADDED: Delete handlers
-  // =====================================================================
-
-  // فتح مودال تأكيد الحذف
-  const handleDeleteClick = (member) => {
+  const handleDeleteClick = useCallback((member) => {
     setDeletingMember(member);
     setIsDeleteModalOpen(true);
-  };
+  }, []);
 
-  // قفل مودال تأكيد الحذف
-  const handleCloseDeleteModal = () => {
+  const handleCloseDeleteModal = useCallback(() => {
+    if (isDeletingRef.current) return;
     setIsDeleteModalOpen(false);
     setDeletingMember(null);
+  }, []);
+
+  const handleConfirmDelete = async () => {
+    if (!deletingMember || isDeletingRef.current || isDeleting) return;
+    isDeletingRef.current = true;
+
+    try {
+      await deleteMemberMutation.mutateAsync(deletingMember.id);
+      toast.success(t("members.deleteSuccess", "Member deleted successfully."));
+      setIsDeleteModalOpen(false);
+      setDeletingMember(null);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, t));
+    } finally {
+      isDeletingRef.current = false;
+    }
   };
 
-  // تنفيذ الحذف
-  const handleConfirmDelete = () => {
-    // =====================================================================
-    // TEMPORARY: Mock behavior (يشيل العضو من الـ state)
-    // =====================================================================
-    setMembersList((prev) => prev.filter((m) => m.id !== deletingMember.id));
-
-    handleCloseDeleteModal();
-    // =====================================================================
-
-    // =====================================================================
-    // PRODUCTION: فعّل ده لما السيرفر يشتغل وامسح بلوك الـ Mock فوق
-    // =====================================================================
-    // const handleConfirmDelete = async () => {
-    //   try {
-    //     await deleteMember(deletingMember.id).unwrap();
-    //     handleCloseDeleteModal();
-    //   } catch (err) {
-    //     notifications.show({
-    //       title: t("common.error", "Error"),
-    //       message:
-    //         err?.data?.message ||
-    //         t("members.deleteError", "Failed to delete member"),
-    //       color: "red",
-    //     });
-    //   }
-    // };
-    // =====================================================================
-  };
-  // =====================================================================
-
-  // =====================================================================
-  // RENDER: Loading
-  // =====================================================================
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -266,22 +290,27 @@ const Members = () => {
     );
   }
 
-  // =====================================================================
-  // RENDER: Error
-  // =====================================================================
   if (isError) {
     return (
       <div className="space-y-4">
         <h2 className="text-xl font-bold text-slate-800 dark:text-white">
           {t("members.title", "Members & Subscriptions Management")}
         </h2>
-        <div className="p-8 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-center">
+        <div className="p-8 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-center space-y-3">
           <p className="text-sm text-rose-600 dark:text-rose-400 font-semibold">
             {t(
               "members.loadError",
               "Failed to load members. Please try again.",
             )}
           </p>
+          <Button
+            variant="light"
+            color="red"
+            radius="md"
+            onClick={() => refetch()}
+          >
+            {t("common.retry", "Retry")}
+          </Button>
         </div>
       </div>
     );
@@ -289,14 +318,13 @@ const Members = () => {
 
   return (
     <div className="space-y-4">
-      {/* Page Title + Count + Add Button */}
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold text-slate-800 dark:text-white">
           {t("members.title", "Members & Subscriptions Management")}
         </h2>
         <div className="flex items-center gap-3">
           <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">
-            {data?.count || 0} {t("members.count", "members")}
+            {totalCount} {t("members.count", "members")}
           </p>
           <Button
             onClick={handleAddClick}
@@ -309,27 +337,25 @@ const Members = () => {
         </div>
       </div>
 
-      {/* Filters */}
       <MembersFilter
         searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
+        setSearchQuery={handleSearchChange}
         statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        membershipTypeFilter={membershipTypeFilter}
-        setMembershipTypeFilter={setMembershipTypeFilter}
+        setStatusFilter={handleStatusChange}
+        planFilter={planFilter}
+        setPlanFilter={handlePlanChange}
+        planOptions={planOptions}
       />
 
-      {/* Table */}
       <MembersTable
-        members={members}
-        pagination={pagination}
-        currentPage={currentPage}
+        members={paginatedMembers}
+        pagination={{ currentPage: safePage, totalPages }}
+        currentPage={safePage}
         setCurrentPage={setCurrentPage}
         onEditClick={handleEditClick}
-        onDeleteClick={handleDeleteClick} // ← ADDED
+        onDeleteClick={handleDeleteClick}
       />
 
-      {/* DynamicFormModal */}
       <DynamicFormModal
         opened={isFormModalOpen}
         onClose={handleCloseModal}
@@ -346,27 +372,11 @@ const Members = () => {
                 "Enter the new member's information",
               )
         }
-        fields={getMemberFields(t)}
+        fields={fields}
         validationSchema={memberValidationSchema}
         onSubmit={handleFormSubmit}
-        // isLoading={isCreating || isUpdating}
-        defaultValues={
-          editingMember
-            ? {
-                name: editingMember.name || "",
-                phone: editingMember.phone || "",
-                email: editingMember.email || "",
-                join_date: editingMember.join_date || "",
-                photo_url: editingMember.photo_url || "",
-              }
-            : {
-                name: "",
-                phone: "",
-                email: "",
-                join_date: "",
-                photo_url: "",
-              }
-        }
+        isLoading={isSaving}
+        defaultValues={defaultValues}
         submitText={
           editingMember
             ? t("common.saveChanges", "Save Changes")
@@ -375,15 +385,13 @@ const Members = () => {
         size="lg"
       />
 
-      {/* ← ADDED: DeleteConfirmModal */}
       <DeleteConfirmModal
         opened={isDeleteModalOpen}
         onClose={handleCloseDeleteModal}
         onConfirm={handleConfirmDelete}
         memberName={deletingMember?.name || ""}
-        // isLoading={isDeleting}
+        isLoading={isDeleting}
       />
-      {/* ===================================================================== */}
     </div>
   );
 };

@@ -108,7 +108,7 @@ const Communication = () => {
                                     {activeCategory === 'expiring' && (
                                         <div>
                                             <dt className="text-slate-500 dark:text-slate-400">{t('communication.daysRemaining')}</dt>
-                                            <dd className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">{Math.ceil((new Date(`${member.subscriptionEndDate}T00:00:00`) - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000)}</dd>
+                                            <dd className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">{Math.ceil((new Date(`${member.subscriptionEndDate}T00:00:00`).getTime() - new Date(new Date().setHours(0, 0, 0, 0)).getTime()) / 86400000)}</dd>
                                         </div>
                                     )}
                                     {activeCategory === 'inactive' && (

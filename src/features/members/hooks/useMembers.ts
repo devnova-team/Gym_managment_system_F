@@ -1,14 +1,16 @@
 'use client';
 
 export {
-    useGetMembersQuery,
+    useMembersQuery,
     useCreateMemberMutation,
-    useGetMemberByIdQuery,
+    useMemberQuery,
     useUpdateMemberMutation,
     useDeleteMemberMutation,
-    useGetPlansQuery,
+} from '@/features/members/api/membersQueries';
+export {
+    usePlansQuery,
     useCreatePlanMutation,
     useUpdatePlanMutation,
     useDeletePlanMutation,
-} from '@/features/members/api/rtkEndpoints';
+} from '@/features/plans/api/plansQueries';
 

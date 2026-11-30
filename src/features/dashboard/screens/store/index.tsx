@@ -1,11 +1,11 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
-import { useGetStoreProductsQuery } from '@/features/store/api/rtkEndpoints';
+import { useStoreProductsQuery } from '@/features/store/api/storeQueries';
 
 const Store = () => {
     const { t } = useTranslation();
-    useGetStoreProductsQuery();
+    useStoreProductsQuery();
 
     return (
         <div className="space-y-4">

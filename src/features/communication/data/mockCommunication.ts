@@ -41,9 +41,9 @@ export const getCommunicationMembers = (category) => {
         const endDate = parseDate(member.subscriptionEndDate);
         const joinDate = parseDate(member.joinDate);
         const lastAttendance = parseDate(member.lastAttendance);
-        const daysUntilExpiry = endDate ? Math.ceil((endDate - today) / 86400000) : null;
-        const daysSinceJoin = joinDate ? Math.floor((today - joinDate) / 86400000) : null;
-        const daysSinceAttendance = lastAttendance ? Math.floor((today - lastAttendance) / 86400000) : null;
+        const daysUntilExpiry = endDate ? Math.ceil((endDate.getTime() - today.getTime()) / 86400000) : null;
+        const daysSinceJoin = joinDate ? Math.floor((today.getTime() - joinDate.getTime()) / 86400000) : null;
+        const daysSinceAttendance = lastAttendance ? Math.floor((today.getTime() - lastAttendance.getTime()) / 86400000) : null;
 
         if (category === 'new') return daysSinceJoin >= 0 && daysSinceJoin <= 30 && daysUntilExpiry >= 0;
         if (category === 'expiring') return daysUntilExpiry >= 0 && daysUntilExpiry <= 14;

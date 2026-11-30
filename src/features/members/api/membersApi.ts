@@ -1,1 +1,1 @@
-export * from '@/features/members/api/rtkEndpoints';
+export * from '@/features/members/api/membersQueries';

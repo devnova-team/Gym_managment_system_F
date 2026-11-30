@@ -3,14 +3,22 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getBackendUrl } from '@/server/backend/api-client';
+import {
+  clearAuthCookies,
+  getSetCookieValue,
+  setAccessTokenCookie,
+  setRefreshTokenCookie,
+} from '@/server/auth/cookies';
 
 export async function POST() {
   const backendUrl = getBackendUrl('/auth/refresh');
   if (!backendUrl) {
-    return NextResponse.json(
+    const response = NextResponse.json(
       { message: 'Backend API is not configured.' },
       { status: 503 }
     );
+    clearAuthCookies(response);
+    return response;
   }
 
   // 1. اقرا الـ refresh_token من الـ HttpOnly cookie
@@ -18,10 +26,12 @@ export async function POST() {
   const refreshToken = cookieStore.get('refresh_token')?.value;
 
   if (!refreshToken) {
-    return NextResponse.json(
+    const response = NextResponse.json(
       { message: 'Refresh token is missing.' },
       { status: 401 }
     );
+    clearAuthCookies(response);
+    return response;
   }
 
   // 2. أبعت للباك إند
@@ -40,20 +50,35 @@ export async function POST() {
 
   // 3. لو فشل، رجّع الخطأ
   if (!backendRes.ok) {
-    // امسح الـ cookie لو الـ refresh فشل
     const errorResponse = NextResponse.json(data, { status: backendRes.status });
-    errorResponse.cookies.delete('refresh_token');
+    clearAuthCookies(errorResponse);
     return errorResponse;
   }
 
-  // 4. رجّع الـ access_token الجديد للفرونت
-  return NextResponse.json({
+  const accessToken = data?.data?.access_token;
+  const expiresIn = Number(data?.data?.expires_in);
+  if (!accessToken || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+    const errorResponse = NextResponse.json(
+      { message: 'The refresh response did not include a valid access token and expiry.' },
+      { status: 502 },
+    );
+    clearAuthCookies(errorResponse);
+    return errorResponse;
+  }
+
+  const response = NextResponse.json({
     success: data.success,
     message: data.message,
     data: {
-      access_token: data.data.access_token,
       token_type: data.data.token_type,
       expires_in: data.data.expires_in,
     },
   });
+  response.cookies.delete('token');
+  setAccessTokenCookie(response, accessToken, expiresIn);
+
+  const rotatedRefreshToken = getSetCookieValue(backendRes, 'refresh_token');
+  if (rotatedRefreshToken) setRefreshTokenCookie(response, rotatedRefreshToken);
+
+  return response;
 }

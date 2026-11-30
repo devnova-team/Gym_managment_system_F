@@ -219,8 +219,8 @@ Data fetching and caching use **Redux Toolkit (RTK Query)** configured in `Servi
 Based on the official GMS API Contract specification:
 
 ### 🔹 Feature 0 — Authentication (`authApi.js`)
-- `POST /api/auth/login`: Authenticate with email/phone + password. Returns Access Token, session cookie, user role (`owner` / `receptionist`), and `gym_id`.
-- `POST /api/auth/refresh`: Refresh expired Access Token using HttpOnly Refresh Cookie.
+- `POST /api/auth/login`: Authenticate with email/phone + password. Returns session metadata and stores Access/Refresh Tokens in HttpOnly cookies; tokens are not exposed to browser JavaScript.
+- `POST /api/auth/refresh`: Refresh the Access Token using the HttpOnly Refresh Cookie and replace the HttpOnly Access Token cookie.
 - `POST /api/auth/logout`: Invalidate session on backend.
 
 ### 🔹 Feature 1 — Members & Subscriptions (`membersApi.js`)
@@ -251,7 +251,8 @@ Based on the official GMS API Contract specification:
 
 ### 🔹 Feature 5 — Staff & Shifts (`staffApi.js`)
 - `GET /api/staff`: List staff members (owner, receptionist, trainer).
-- `POST /api/staff`: Register new staff member.
+- `POST /api/staff`: Register a staff member with `name`, `phone`, `password`, and `role` (`receptionist` or `coach`).
+- Staff creation is owner-only in the dashboard; the backend remains responsible for input validation and authorization.
 - `GET /api/shifts`: List shift schedules.
 - `POST /api/shifts`: Create shift schedule.
 - `POST /api/staff/attendance`: Staff clock in / clock out (*separated from member attendance*).

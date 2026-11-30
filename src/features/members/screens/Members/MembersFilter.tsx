@@ -7,8 +7,9 @@ const MembersFilter = ({
   setSearchQuery,
   statusFilter,
   setStatusFilter,
-  membershipTypeFilter,
-  setMembershipTypeFilter,
+  planFilter,
+  setPlanFilter,
+  planOptions = [],
 }) => {
   const { t } = useTranslation();
 
@@ -40,8 +41,8 @@ const MembersFilter = ({
             { value: "active", label: t("members.status.active", "Active") },
             { value: "expired", label: t("members.status.expired", "Expired") },
             {
-              value: "suspended",
-              label: t("members.status.suspended", "Suspended"),
+              value: "no_subscription",
+              label: t("members.status.noSubscription", "No Subscription"),
             },
           ]}
           className="w-full md:w-48"
@@ -49,23 +50,16 @@ const MembersFilter = ({
         />
 
         <Select
-          value={membershipTypeFilter}
-          onChange={(value) => setMembershipTypeFilter(value || "all")}
+          value={planFilter}
+          onChange={(value) => setPlanFilter(value || "all")}
           data={[
             {
               value: "all",
-              label: t("members.membershipType.all", "All Types"),
+              label: t("members.planFilter.all", "All Plans"),
             },
-            {
-              value: "Monthly",
-              label: t("members.membershipType.monthly", "Monthly"),
-            },
-            {
-              value: "Annual",
-              label: t("members.membershipType.annual", "Annual"),
-            },
+            ...planOptions,
           ]}
-          className="w-full md:w-48"
+          className="w-full md:w-52"
           classNames={inputClassNames}
         />
       </div>

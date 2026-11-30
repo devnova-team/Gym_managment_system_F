@@ -1,18 +1,16 @@
 import { useState, useContext } from "react";
-import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Input, PasswordInput } from "@mantine/core";
 import { FiActivity, FiMail, FiLock } from "react-icons/fi";
 
-import { useLoginMutation } from "@/features/auth/api/rtkEndpoints";
+import { useLoginMutation } from "@/features/auth/api/authQueries";
 import { AuthContext } from "@/features/auth/context/AuthProvider";
 import { checkForm } from "@/features/auth/validation/loginValidation";
 
 const Login = () => {
   const { t } = useTranslation();
-  const router = useRouter();
   const { login } = useContext(AuthContext);
-  const [loginApi, { isLoading }] = useLoginMutation();
+  const { mutateAsync: loginApi, isPending: isLoading } = useLoginMutation();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -39,13 +37,9 @@ const Login = () => {
       const response = await loginApi({
         ...(value.includes("@") ? { email: value } : { phone: value }),
         password,
-      }).unwrap();
+      });
 
-      const ok = login(response);
-      if (ok) {
-        // ← CHANGED: useRouter من next/navigation، و router.push بدل navigate
-        router.push("/dashboard/overview");
-      } else {
+      if (!login(response)) {
         setServerError("auth.errors.serverError");
       }
     } catch (err) {

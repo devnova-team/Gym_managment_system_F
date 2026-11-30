@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { useGetRemindersQuery } from '@/features/reminders/api/rtkEndpoints';
+import { useRemindersQuery } from '@/features/reminders/api/remindersQueries';
 
 const Reminders = () => {
     const { t } = useTranslation();
-    const { data: _reminders } = useGetRemindersQuery();
+    const { data: _reminders } = useRemindersQuery();
 
     return (
         <div className="space-y-4">

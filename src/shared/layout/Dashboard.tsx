@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useContext } from "react";
+import { useState, useEffect, useMemo, useContext, useRef, useCallback } from "react";
+import type { MouseEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMediaQuery } from "@mantine/hooks";
 import { useTranslation } from "react-i18next";
@@ -56,6 +57,88 @@ const Dashboard = ({ children }) => {
   const pathname = usePathname();
   const router = useRouter();
   const { isOwner } = useContext(AuthContext);
+  const pendingNavigationTargets = useRef(
+    new Map<string, ReturnType<typeof setTimeout>>(),
+  );
+
+  const clearPendingNavigationTargets = useCallback(() => {
+    pendingNavigationTargets.current.forEach(clearTimeout);
+    pendingNavigationTargets.current.clear();
+  }, []);
+
+  useEffect(() => {
+    clearPendingNavigationTargets();
+    return clearPendingNavigationTargets;
+  }, [clearPendingNavigationTargets, pathname]);
+
+  const startNavigation = useCallback(
+    (href: string) => {
+      const target = new URL(href, window.location.origin);
+      if (target.origin !== window.location.origin) return false;
+
+      const destination = `${target.pathname}${target.search}`;
+      const currentDestination = `${pathname}${window.location.search}`;
+      if (
+        destination === currentDestination ||
+        pendingNavigationTargets.current.has(destination)
+      ) {
+        return false;
+      }
+
+      const timeout = setTimeout(() => {
+        if (pendingNavigationTargets.current.get(destination) === timeout) {
+          pendingNavigationTargets.current.delete(destination);
+        }
+      }, 10000);
+      pendingNavigationTargets.current.set(destination, timeout);
+      return true;
+    },
+    [pathname],
+  );
+
+  const handleNavigationClickCapture = (
+    event: MouseEvent<HTMLDivElement>,
+  ) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    const clickedElement = event.target;
+    if (!(clickedElement instanceof Element)) return;
+
+    const link = clickedElement.closest<HTMLAnchorElement>("a[href]");
+    if (
+      !link ||
+      link.hasAttribute("download") ||
+      (link.target && link.target !== "_self")
+    ) {
+      return;
+    }
+
+    const target = new URL(link.href);
+    if (
+      target.pathname === pathname &&
+      target.search === window.location.search &&
+      target.hash !== window.location.hash
+    ) {
+      return;
+    }
+
+    if (
+      target.origin === window.location.origin &&
+      !startNavigation(target.href)
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
 
   // Filter tabs by role and memoize translated labels
   const tabValues = useMemo(() => {
@@ -84,7 +167,10 @@ const Dashboard = ({ children }) => {
   }, [isMobileScreen, isSmallScreen]);
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-bg-light dark:bg-[#0c101d] text-slate-800 dark:text-slate-100 flex flex-col">
+    <div
+      onClickCapture={handleNavigationClickCapture}
+      className="h-screen w-full overflow-hidden bg-bg-light dark:bg-[#0c101d] text-slate-800 dark:text-slate-100 flex flex-col"
+    >
       {/* Mobile backdrop */}
       {isMobileScreen && isSidebarOpen && (
         <div
@@ -163,7 +249,8 @@ const Dashboard = ({ children }) => {
             <SharedTabs
               tabValue={currentTab}
               onChange={(value) => {
-                router.push(`/dashboard/${value}`);
+                const target = `/dashboard/${value}`;
+                if (startNavigation(target)) router.push(target);
                 if (isMobileScreen) setIsSidebarOpen(false);
               }}
               tabValues={tabValues}

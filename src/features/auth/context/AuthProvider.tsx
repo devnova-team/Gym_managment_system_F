@@ -1,6 +1,8 @@
 import { createContext, useState, useEffect, useCallback, useRef } from "react";
 import Cookies from "js-cookie";
+import { useQueryClient } from "@tanstack/react-query";
 import { SESSION_EXPIRY_DAYS } from "@/shared/api/httpClient";
+import { runWithRequestDeduplication } from "@/shared/api/requestDeduplication";
 
 type AuthUser = {
   id: string | null;
@@ -15,8 +17,8 @@ type AuthContextValue = {
   isReady: boolean;
   user: AuthUser | null;
   login: (response: {
+    success?: boolean;
     data?: {
-      access_token?: string;
       role?: string | null;
       gym_id?: string | number | null;
     };
@@ -35,6 +37,7 @@ export const AuthContext = createContext<AuthContextValue>({
 });
 
 export const AuthProvider = ({ children }) => {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isReady, setIsReady] = useState(false);
@@ -50,9 +53,8 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    setIsAuthenticated(
-      Cookies.get("isAuthenticated") === "true" && !!Cookies.get("token"),
-    );
+    Cookies.remove("token");
+    setIsAuthenticated(Cookies.get("isAuthenticated") === "true");
     setIsReady(true);
   }, []);
 
@@ -61,19 +63,20 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(async () => {
     try {
-      // The backend requires the Bearer token to blacklist it and clear the refresh cookie.
-      const token = Cookies.get("token");
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          Accept: "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
+      await runWithRequestDeduplication(
+        { path: "/auth/logout", method: "POST" },
+        () => fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json",
+          },
+        }),
+      );
     } catch (err) {
       console.error("Logout request failed", err);
     } finally {
+      queryClient.removeQueries();
       Cookies.remove("isAuthenticated");
       Cookies.remove("user");
       Cookies.remove("token");
@@ -83,7 +86,7 @@ export const AuthProvider = ({ children }) => {
 
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
     }
-  }, []);
+  }, [queryClient]);
 
   const resetInactivityTimer = useCallback(() => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -127,11 +130,10 @@ export const AuthProvider = ({ children }) => {
 
     // ← CHANGED: الـ backend بيرجّع الـ role والـ gym_id مباشرة في data،
     // مفيش user object. فبنبني الـ user object من الـ data.
-    const dataAccessToken = response?.data?.access_token;
     const role = response?.data?.role;
     const gymId = response?.data?.gym_id;
 
-    if (!dataAccessToken) {
+    if (!response?.success) {
       return false;
     }
 
@@ -144,7 +146,6 @@ export const AuthProvider = ({ children }) => {
     };
 
     Cookies.set("user", JSON.stringify(userData), { expires: expiry });
-    Cookies.set("token", dataAccessToken, { expires: expiry });
     Cookies.set("isAuthenticated", "true", { expires: expiry });
 
     setUser(userData);

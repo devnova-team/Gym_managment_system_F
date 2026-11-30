@@ -10,8 +10,11 @@ const shouldRetry = (failureCount, error) => {
 export const makeQueryClient = () => new QueryClient({
     defaultOptions: {
         queries: {
-            staleTime: 30 * 1000,
+            staleTime: 5 * 60 * 1000,
+            gcTime: 30 * 60 * 1000,
+            refetchOnMount: true,
             refetchOnWindowFocus: false,
+            refetchOnReconnect: true,
             retry: shouldRetry,
         },
         mutations: {

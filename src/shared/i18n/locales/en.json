@@ -416,12 +416,30 @@
     "totalSale": "Total"
   },
   "staff": {
-    "title": "Staff & Shifts Management",
+    "title": "Staff Management",
     "addStaff": "Add Staff Member",
+    "addStaffTitle": "Add a Staff Member",
     "role": "Role",
     "owner": "Owner",
     "receptionist": "Receptionist",
     "trainer": "Trainer",
+    "coach": "Coach",
+    "createSuccess": "Staff member created successfully.",
+    "loadError": "Failed to load staff. Please try again.",
+    "retry": "Retry",
+    "empty": "No staff members found.",
+    "fields": {
+      "name": "Name",
+      "phone": "Phone",
+      "password": "Password"
+    },
+    "columns": {
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email",
+      "role": "Role",
+      "createdAt": "Created"
+    },
     "shifts": "Shift Calendar",
     "staffAttendance": "Staff Clock In/Out"
   },

@@ -1,16 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useDispatch } from 'react-redux';
 import { apiRequest } from '@/shared/api/httpClient';
-import { baseApi } from '@/shared/api/baseApi';
+import { queryKeys } from '@/shared/api/queryKeys';
 import { toList } from '@/shared/utils/apiResponse';
 
 export const subscriptionKeys = {
-    all: ['subscriptions'] as const,
+    all: queryKeys.subscriptions,
     list: () => [...subscriptionKeys.all, 'list'] as const,
     detail: (id) => [...subscriptionKeys.all, 'detail', String(id)] as const,
 };
 
-// Member lookup for the subscription form (members are still managed by membersApi elsewhere).
+// Member lookup for subscription forms uses the shared members query namespace.
 export const memberLookupKeys = {
     search: (search) => ['members', 'lookup', search ?? ''] as const,
 };
@@ -20,10 +19,11 @@ export const memberLookupKeys = {
 // ---------------------------------------------------------------------
 
 // GET /api/subscriptions - List subscriptions with their member and plan
-export const useSubscriptionsQuery = () => useQuery({
+export const useSubscriptionsQuery = (options: Record<string, unknown> = {}) => useQuery({
     queryKey: subscriptionKeys.list(),
     queryFn: ({ signal }) => apiRequest('/subscriptions', { signal }),
     select: (response) => toList(response?.data?.subscriptions),
+    ...options,
 });
 
 // GET /api/subscriptions/{id} - Get subscription details
@@ -47,15 +47,25 @@ export const useMemberLookupQuery = (search, { enabled = true } = {}) => useQuer
 // Mutations
 // ---------------------------------------------------------------------
 
-// Refreshes the subscriptions cache, plus RTK Query screens whose data depends on subscriptions.
+// Refresh subscriptions and related member, dashboard, and report data.
 const useInvalidateSubscriptions = () => {
     const queryClient = useQueryClient();
-    const dispatch = useDispatch();
 
     return (subscriptionId?) => {
-        queryClient.invalidateQueries({ queryKey: subscriptionKeys.list() });
-        if (subscriptionId) queryClient.invalidateQueries({ queryKey: subscriptionKeys.detail(subscriptionId) });
-        dispatch(baseApi.util.invalidateTags(['Members', 'Dashboard', 'Reports']));
+        const invalidations = [
+            queryClient.invalidateQueries({ queryKey: subscriptionKeys.all }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.members }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports }),
+        ];
+        if (subscriptionId) {
+            invalidations.push(
+                queryClient.invalidateQueries({
+                    queryKey: subscriptionKeys.detail(subscriptionId),
+                }),
+            );
+        }
+        return Promise.all(invalidations);
     };
 };
 

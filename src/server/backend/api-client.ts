@@ -9,9 +9,7 @@ const BACKEND_URL_ENV_KEYS = [
 const REQUEST_HEADER_NAMES = [
     'accept',
     'accept-language',
-    'authorization',
     'content-type',
-    'cookie',
 ] as const;
 
 const RESPONSE_HEADER_NAMES = ['content-type', 'cache-control'] as const;
@@ -55,6 +53,18 @@ const getForwardedRequestHeaders = (request: Request, hasParsedBody: boolean) =>
         const value = request.headers.get(name);
         if (value) headers.set(name, value);
     }
+
+    const cookieHeader = request.headers.get('cookie');
+    const getCookieValue = (name: string) => cookieHeader
+        ?.split(';')
+        .map((cookie) => cookie.trim())
+        .find((cookie) => cookie.startsWith(`${name}=`))
+        ?.slice(name.length + 1);
+    const accessToken = getCookieValue('access_token');
+    const refreshToken = getCookieValue('refresh_token');
+
+    if (accessToken) headers.set('authorization', `Bearer ${accessToken}`);
+    if (refreshToken) headers.set('cookie', `refresh_token=${refreshToken}`);
 
     if (hasParsedBody) headers.set('content-type', 'application/json');
     return headers;

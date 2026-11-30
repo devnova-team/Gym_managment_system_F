@@ -414,12 +414,30 @@
     "totalSale": "الإجمالي"
   },
   "staff": {
-    "title": "إدارة الموظفين والشيفتات",
+    "title": "إدارة الموظفين",
     "addStaff": "إضافة موظف",
+    "addStaffTitle": "إضافة موظف جديد",
     "role": "الدور والوظيفة",
     "owner": "المالك (Owner)",
     "receptionist": "موظف استقبال (Receptionist)",
     "trainer": "مدرب (Trainer)",
+    "coach": "مدرب",
+    "createSuccess": "تم إنشاء الموظف بنجاح.",
+    "loadError": "تعذر تحميل الموظفين. حاول مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "empty": "لا يوجد موظفون لعرضهم.",
+    "fields": {
+      "name": "الاسم",
+      "phone": "رقم الهاتف",
+      "password": "كلمة المرور"
+    },
+    "columns": {
+      "name": "الاسم",
+      "phone": "رقم الهاتف",
+      "email": "البريد الإلكتروني",
+      "role": "الدور",
+      "createdAt": "تاريخ الإضافة"
+    },
     "shifts": "جدول الشيفتات",
     "staffAttendance": "حضور وانصراف الموظفين"
   },
