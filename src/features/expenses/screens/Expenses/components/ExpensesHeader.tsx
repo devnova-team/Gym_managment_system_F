@@ -1,17 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Card, Group, Stack, Title, Text, Button } from '@mantine/core';
-import {
-    FiToggleLeft,
-    FiToggleRight,
-    FiPlus
-} from 'react-icons/fi';
+import { FiPlus, FiRefreshCw } from 'react-icons/fi';
 
 const ExpensesHeader = ({
-    isEmptyMode,
-    toggleEmptyMode,
     onOpenAddModal,
     isDarkMode,
-    totalCount = 0
+    onRefresh,
+    isFetching = false,
 }) => {
     const { t } = useTranslation();
 
@@ -49,31 +44,24 @@ const ExpensesHeader = ({
 
                 {/* Right: Actions Row (Responsive full width on mobile) */}
                 <div className="w-full md:w-auto flex flex-col md:flex-row items-stretch md:items-center gap-2">
-                    {/* Demo Toggle (Empty vs Live) */}
                     <Button
                         variant="default"
                         size="sm"
                         radius="md"
-                        leftSection={
-                            isEmptyMode ? (
-                                <FiToggleRight size={16} className="text-[#85F40F]" />
-                            ) : (
-                                <FiToggleLeft size={16} className="text-slate-400" />
-                            )
-                        }
-                        onClick={toggleEmptyMode}
+                        leftSection={<FiRefreshCw size={16} />}
+                        onClick={onRefresh}
+                        disabled={isFetching}
+                        aria-label={t('common.refresh', 'Refresh expenses')}
+                        title={t('common.refresh', 'Refresh expenses')}
                         style={{
                             backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9',
                             borderColor: isDarkMode ? '#334155' : '#cbd5e1',
                             color: isDarkMode ? '#e2e8f0' : '#334155',
-                            borderRadius: '12px'
+                            borderRadius: '12px',
                         }}
                         className="w-full! md:w-auto! justify-center font-bold cursor-pointer"
-                        title={t('dashboard.demoToggle', 'Toggle Empty State Demo')}
                     >
-                        {isEmptyMode
-                            ? t('dashboard.showLiveData', 'Show Live Data')
-                            : t('dashboard.testEmptyState', 'Test Empty State')}
+                        {t('common.refresh', 'Refresh')}
                     </Button>
 
                     {/* Record New Expense Action */}

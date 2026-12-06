@@ -10,9 +10,9 @@ export const ToastProvider = ({ children }) => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
     }, []);
 
-    const showToast = useCallback(({ type = 'success', message, duration = 3500 }) => {
+    const showToast = useCallback(({ type = 'success', message, duration = 3500, action = null }) => {
         const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-        const newToast = { id, type, message };
+        const newToast = { id, type, message, action };
 
         setToasts((prev) => [...prev.slice(-2), newToast]);
 
@@ -26,10 +26,10 @@ export const ToastProvider = ({ children }) => {
     }, [hideToast]);
 
     const toast = {
-        success: (message, duration) => showToast({ type: 'success', message, duration }),
-        error: (message, duration) => showToast({ type: 'error', message, duration }),
-        info: (message, duration) => showToast({ type: 'info', message, duration }),
-        warning: (message, duration) => showToast({ type: 'warning', message, duration }),
+        success: (message, duration, action) => showToast({ type: 'success', message, duration, action }),
+        error: (message, duration, action) => showToast({ type: 'error', message, duration, action }),
+        info: (message, duration, action) => showToast({ type: 'info', message, duration, action }),
+        warning: (message, duration, action) => showToast({ type: 'warning', message, duration, action }),
         hide: hideToast,
     };
 
@@ -68,6 +68,18 @@ export const ToastProvider = ({ children }) => {
                             {t.type === 'info' && <RiInformationLine size={18} />}
                         </div>
                         <span className="text-xs font-bold leading-relaxed flex-1">{t.message}</span>
+                        {t.action && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    t.action.onClick();
+                                    hideToast(t.id);
+                                }}
+                                className="text-[#85F40F] hover:text-[#95E913] px-2 py-1 rounded-lg text-xs font-black shrink-0"
+                            >
+                                {t.action.label}
+                            </button>
+                        )}
                         <button
                             type="button"
                             onClick={() => hideToast(t.id)}

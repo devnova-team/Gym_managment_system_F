@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
+import { planChanged } from '@/shared/api/invalidation';
 import type { Plan, PlanInput } from '@/features/plans/types';
 
 type PlansResponse = {
@@ -26,18 +27,9 @@ export const usePlansQuery = ({ enabled = true } = {}) => useQuery({
     enabled,
 });
 
-// Plans are embedded in subscriptions, so changing a plan refreshes both caches.
 const useInvalidatePlans = () => {
     const queryClient = useQueryClient();
-
-    return () => {
-        return Promise.all([
-            queryClient.invalidateQueries({ queryKey: planKeys.all }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.members }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
-        ]);
-    };
+    return () => planChanged(queryClient);
 };
 
 // POST /api/plans - Create plan (Owner only)

@@ -18,11 +18,10 @@ const ExpensesTable = ({
     setPage,
     pageSize = 6,
     totalPages = 1,
-    onEditExpense,
-    onDeleteExpense,
     onOpenAddModal,
     isDarkMode: isDarkModeProp,
-    scrollRef
+    scrollRef,
+    isFetching = false
 }) => {
     const { t, i18n } = useTranslation();
     const isRTL = i18n.dir() === 'rtl';
@@ -71,8 +70,6 @@ const ExpensesTable = ({
                                 key={item.id}
                                 item={item}
                                 isRTL={isRTL}
-                                onEditExpense={onEditExpense}
-                                onDeleteExpense={onDeleteExpense}
                             />
                         )}
                     />
@@ -81,13 +78,14 @@ const ExpensesTable = ({
                         <TableFooter
                             activePage={page}
                             page={page}
-                            setPage={setPage}
+                            setPage={(page: number) => { setPage(page); }}
                             totalPages={totalPages}
                             totalItems={totalCount}
-                            pageSize={pageSize}
                             colSpan={headers.length}
                             itemName={t('common.records', 'records')}
                             scrollRef={targetScrollRef}
+                            targetRef={null}
+                            disabled={isFetching}
                         />
                     )}
                 </Table>

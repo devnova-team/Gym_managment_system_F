@@ -8,6 +8,8 @@ export const PERMISSIONS = {
     managePlans: ['owner'],
     manageSubscriptions: ['owner', 'receptionist'],
     manageAttendance: ['owner', 'receptionist'],
+    viewDashboardFinance: ['owner'],
+    viewDashboardReminders: ['owner'],
 };
 
 /**

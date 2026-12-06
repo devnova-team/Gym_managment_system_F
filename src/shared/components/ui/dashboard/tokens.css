@@ -1,0 +1,90 @@
+:root {
+  --dashboard-widget-bg: #ffffff;
+  --dashboard-widget-border: #d7dee8;
+  --dashboard-widget-text: #172033;
+  --dashboard-widget-muted: #475569;
+  --dashboard-widget-shadow: 0 4px 20px -2px rgb(15 23 42 / 8%);
+  --dashboard-chart-complete: #176b3a;
+  --dashboard-chart-today: #056b91;
+  --dashboard-chart-average: #8a4b08;
+  --dashboard-severity-high: #a32121;
+  --dashboard-severity-medium: #805000;
+  --dashboard-severity-low: #315d91;
+}
+
+.dark,
+[data-mantine-color-scheme="dark"] {
+  --dashboard-widget-bg: #0e1517;
+  --dashboard-widget-border: #394553;
+  --dashboard-widget-text: #f1f5f9;
+  --dashboard-widget-muted: #c1ccda;
+  --dashboard-widget-shadow: 0 4px 20px -2px rgb(0 0 0 / 24%);
+  --dashboard-chart-complete: #70d89a;
+  --dashboard-chart-today: #74d2f2;
+  --dashboard-chart-average: #ffd18a;
+  --dashboard-severity-high: #ff9a9a;
+  --dashboard-severity-medium: #ffd18a;
+  --dashboard-severity-low: #a7cbff;
+}
+
+.dashboard-widget {
+  min-width: 0;
+  border: 1px solid var(--dashboard-widget-border);
+  border-radius: 1rem;
+  background: var(--dashboard-widget-bg);
+  color: var(--dashboard-widget-text);
+  box-shadow: var(--dashboard-widget-shadow);
+}
+
+.dashboard-widget-muted {
+  color: var(--dashboard-widget-muted);
+}
+
+.dashboard-severity-high {
+  color: var(--dashboard-severity-high);
+  border: 1px solid currentColor;
+}
+
+.dashboard-severity-medium {
+  color: var(--dashboard-severity-medium);
+  border: 1px solid currentColor;
+}
+
+.dashboard-severity-low {
+  color: var(--dashboard-severity-low);
+  border: 1px solid currentColor;
+}
+
+.dashboard-focus:focus-visible {
+  outline: 3px solid #176b3a;
+  outline-offset: 3px;
+}
+
+.dark .dashboard-focus:focus-visible,
+[data-mantine-color-scheme="dark"] .dashboard-focus:focus-visible {
+  outline-color: #9be8b6;
+}
+
+.dashboard-skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    90deg,
+    var(--dashboard-widget-border) 25%,
+    color-mix(in srgb, var(--dashboard-widget-border), white 35%) 50%,
+    var(--dashboard-widget-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: dashboard-skeleton 1.4s ease-in-out infinite;
+}
+
+@keyframes dashboard-skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-skeleton {
+    animation: none;
+  }
+}

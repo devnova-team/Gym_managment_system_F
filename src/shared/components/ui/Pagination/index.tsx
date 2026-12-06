@@ -8,7 +8,8 @@ const PaginationComp = ({
     size = 'md',
     className = '',
     scrollRef,
-    targetRef
+    targetRef = null,
+    disabled = false,
 }) => {
     const rootRef = useRef(null);
 
@@ -56,6 +57,7 @@ const PaginationComp = ({
                 value={activePage}
                 onChange={handlePageChange}
                 total={totalPages}
+                disabled={disabled}
                 radius="md"
                 size={size}
                 className="flex justify-center items-center"

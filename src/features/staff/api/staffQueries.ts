@@ -1,37 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
+import type {    StaffMember,
+    StaffRole,
+    CreateStaffRequest,
+    StaffListResponse,
+    CreateStaffResponse,
+}
 
-export type StaffRole = 'receptionist' | 'coach' | 'trainer' | 'owner';
-
-export type StaffMember = {
-    id: number;
-    name: string;
-    phone: string;
-    email: string | null;
-    role: StaffRole;
-    created_at: string;
-};
-
-export type CreateStaffRequest = {
-    name: string;
-    phone: string;
-    password: string;
-    role: Extract<StaffRole, 'receptionist' | 'coach'>;
-};
-
-type StaffListResponse = {
-    success: boolean;
-    message: string;
-    data: { staff: StaffMember[] };
-};
-
-type CreateStaffResponse = {
-    success: boolean;
-    message: string;
-    data: { staff: StaffMember };
-};
-
+from '../types/staff.types.ts'
 export const staffKeys = {
     all: queryKeys.staff,
     list: () => [...queryKeys.staff, 'list'] as const,

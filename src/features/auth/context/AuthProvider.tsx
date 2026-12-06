@@ -1,10 +1,11 @@
-import { createContext, useState, useEffect, useCallback, useRef } from "react";
+import { createContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import Cookies from "js-cookie";
 import { useQueryClient } from "@tanstack/react-query";
 import { SESSION_EXPIRY_DAYS } from "@/shared/api/httpClient";
 import { runWithRequestDeduplication } from "@/shared/api/requestDeduplication";
+import { clearPendingInvalidations } from "@/shared/api/invalidation";
 
-type AuthUser = {
+export type AuthUser = {
   id: string | null;
   name: string | null;
   email: string | null;
@@ -36,7 +37,13 @@ export const AuthContext = createContext<AuthContextValue>({
   isOwner: false,
 });
 
-export const AuthProvider = ({ children }) => {
+export const AuthProvider = ({
+  children,
+  onAuthenticated,
+}: {
+  children: ReactNode;
+  onAuthenticated?: (user: AuthUser) => void;
+}) => {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -44,9 +51,11 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const stored = Cookies.get("user");
+    let restoredUser: AuthUser | null = null;
     if (stored) {
       try {
-        setUser(JSON.parse(stored));
+        restoredUser = JSON.parse(stored);
+        setUser(restoredUser);
       } catch (error) {
         console.error("Stored user session could not be read", error);
         Cookies.remove("user");
@@ -54,9 +63,11 @@ export const AuthProvider = ({ children }) => {
     }
 
     Cookies.remove("token");
-    setIsAuthenticated(Cookies.get("isAuthenticated") === "true");
+    const authenticated = Cookies.get("isAuthenticated") === "true";
+    setIsAuthenticated(authenticated);
+    if (authenticated && restoredUser) onAuthenticated?.(restoredUser);
     setIsReady(true);
-  }, []);
+  }, [onAuthenticated]);
 
   const timeoutRef = useRef(null);
   const INACTIVITY_LIMIT = 30 * 60 * 1000; // 30 minutes to match Access Token lifespan
@@ -76,7 +87,8 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error("Logout request failed", err);
     } finally {
-      queryClient.removeQueries();
+      clearPendingInvalidations(queryClient);
+      queryClient.clear();
       Cookies.remove("isAuthenticated");
       Cookies.remove("user");
       Cookies.remove("token");
@@ -126,16 +138,16 @@ export const AuthProvider = ({ children }) => {
       return false;
     }
 
-    const expiry = SESSION_EXPIRY_DAYS;
-
-    // ← CHANGED: الـ backend بيرجّع الـ role والـ gym_id مباشرة في data،
-    // مفيش user object. فبنبني الـ user object من الـ data.
-    const role = response?.data?.role;
-    const gymId = response?.data?.gym_id;
-
     if (!response?.success) {
       return false;
     }
+
+    clearPendingInvalidations(queryClient);
+    queryClient.clear();
+
+    const expiry = SESSION_EXPIRY_DAYS;
+    const role = response?.data?.role;
+    const gymId = response?.data?.gym_id;
 
     const userData = {
       id: null, // ← CHANGED: الباك إند مش بيرجّعه
@@ -150,6 +162,7 @@ export const AuthProvider = ({ children }) => {
 
     setUser(userData);
     setIsAuthenticated(true);
+    onAuthenticated?.(userData);
 
     return true;
   };

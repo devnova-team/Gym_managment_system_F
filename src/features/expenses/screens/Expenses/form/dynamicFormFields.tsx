@@ -1,259 +1,208 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { RiCalendarLine, RiMoneyDollarCircleLine, RiPriceTag3Line, RiStickyNoteLine } from 'react-icons/ri';
 import TextInputField from '@/shared/components/ui/Forms/TextInputField';
 import SelectField from '@/shared/components/ui/Forms/SelectField';
 import DateField from '@/shared/components/ui/Forms/DateField';
-import {
-    RiFileListLine,
-    RiMoneyDollarCircleLine,
-    RiCalendarLine,
-    RiUserFollowLine,
-    RiBillLine,
-    RiPriceTag3Line,
-    RiPieChartLine,
-    RiStickyNoteLine
-} from 'react-icons/ri';
-import { getExpenseValidationSchema, expenseValidationSchema } from '@/features/expenses/screens/Expenses/form/validationSchema';
-import { getExpenseCategoryOptions, getExpenseTypeOptions } from '@/features/expenses/screens/Expenses/constants/mockExpensesData';
+import { useToast } from '@/shared/providers/ToastContext';
+import { ApiError } from '@/shared/api/httpClient';
+import { expenseKeys, useCreateExpenseMutation } from '@/features/expenses/api/expensesQueries';
+import { expenseFormSchema } from '@/features/expenses/validation/expenseValidation';
+import { EXPENSE_CATEGORIES, type CreateExpenseInput } from '@/features/expenses/types';
+import { todayInCairo } from '@/shared/utils/date';
 
 const inputClasses = {
-    input: 'bg-slate-50! dark:bg-white/5! border-slate-200! dark:border-white/10! text-slate-900! dark:text-white! focus:[&:not([data-error]):not([data-invalid]):not([aria-invalid="true"])]:border-[#85F40F]! transition-colors rounded-xl!',
+    input: 'bg-slate-50! dark:bg-white/5! border-slate-200! dark:border-white/10! text-slate-900! dark:text-white! rounded-xl!',
     label: 'text-xs! font-bold! text-slate-700! dark:text-slate-200! mb-1.5!',
     description: 'text-[11px] text-slate-400 mb-1',
     dropdown: 'bg-white! dark:bg-[#0e1517]! border border-slate-200! dark:border-white/10! rounded-xl! shadow-xl',
     option: 'text-xs! font-medium! hover:bg-slate-100! dark:hover:bg-white/10! rounded-lg!',
 };
 
-export const getExpenseDefaultValues = (initialExpense = null) => ({
-    id: initialExpense?.id || undefined,
-    title: initialExpense?.title || '',
-    amount: initialExpense?.amount !== undefined && initialExpense?.amount !== null ? String(initialExpense.amount) : '',
-    category: initialExpense?.category || 'rent',
-    type: initialExpense?.type || 'fixed',
-    expense_date: initialExpense?.expense_date || new Date().toISOString().split('T')[0],
-    vendor: initialExpense?.vendor || '',
-    receipt_number: initialExpense?.receipt_number || '',
-    notes: initialExpense?.notes || ''
+export const getExpenseDefaultValues = () => ({
+    category: 'rent',
+    amount: '',
+    expense_date: todayInCairo(),
+    notes: '',
 });
 
-
-export const DynamicFormFields = ({
-    initialExpense = null,
-    onAddExpense,
-    onEditExpense,
-    onClose,
-    isLoading = false
-} = {}) => {
-    const { t } = useTranslation();
-    const isEditMode = Boolean(initialExpense?.id);
-
-    // Memoized default values
-    const defaultValues = useMemo(
-        () => ({
-            id: initialExpense?.id || undefined,
-            title: initialExpense?.title || '',
-            amount: initialExpense?.amount !== undefined && initialExpense?.amount !== null ? String(initialExpense.amount) : '',
-            category: initialExpense?.category || 'rent',
-            type: initialExpense?.type || 'fixed',
-            expense_date: initialExpense?.expense_date || new Date().toISOString().split('T')[0],
-            vendor: initialExpense?.vendor || '',
-            receipt_number: initialExpense?.receipt_number || '',
-            notes: initialExpense?.notes || ''
-        }),
-        [initialExpense]
-    );
-
-    const validationSchema = useMemo(() => getExpenseValidationSchema(t), [t]);
-    const categoryOptions = useMemo(() => getExpenseCategoryOptions(t), [t]);
-    const typeOptions = useMemo(() => getExpenseTypeOptions(t), [t]);
-
-    const handleSubmit = useCallback(
-        async (data, formHelpers) => {
-            try {
-                const payload = {
-                    id: initialExpense?.id || `exp-${Date.now()}`,
-                    gym_id: initialExpense?.gym_id || 'gym-001',
-                    title: data.title?.trim() || t(`finance.${data.category}`, data.category),
-                    category: data.category,
-                    type: data.type,
-                    amount: parseFloat(data.amount),
-                    expense_date: data.expense_date,
-                    vendor: data.vendor?.trim() || 'Internal Expense',
-                    receipt_number: data.receipt_number?.trim() || `REC-${Math.floor(1000 + Math.random() * 9000)}`,
-                    notes: data.notes?.trim() || ''
-                };
-
-                if (isEditMode && onEditExpense) {
-                    await onEditExpense(payload);
-                } else if (onAddExpense) {
-                    await onAddExpense(payload);
-                }
-
-                formHelpers?.reset?.();
-                onClose?.();
-                return true;
-            } catch (error) {
-                console.error('Error submitting expense form:', error);
-                return false;
-            }
-        },
-        [initialExpense, isEditMode, onAddExpense, onEditExpense, onClose, t]
-    );
-
-    const form = {
-        fields: [
-            {
-                id: 'title',
-                name: 'title',
-                colSpan: 12,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <TextInputField
-                        {...field}
-                        label={t('finance.expenseTitle', 'Expense Title / Description')}
-                        placeholder={t('finance.expenseTitlePlaceholder', 'e.g. October Facility Rent, AC Repair, Electricity Bill')}
-                        error={error}
-                        required
-                        leftSection={<RiFileListLine size={16} className="text-slate-400" />}
-                        classNames={inputClasses}
-                    />
-                )
-            },
-            {
-                id: 'amount',
-                name: 'amount',
-                colSpan: 6,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <TextInputField
-                        {...field}
-                        value={field.value ?? ''}
-                        type="text"
-                        inputMode="decimal"
-                        label={t('finance.amount', 'Amount (EGP)')}
-                        placeholder="0.00"
-                        error={error}
-                        required
-                        leftSection={<RiMoneyDollarCircleLine size={16} className="text-emerald-500" />}
-                        rightSection={<span className="text-[11px] font-bold text-slate-400 pe-2">EGP</span>}
-                        classNames={inputClasses}
-                    />
-                )
-            },
-            {
-                id: 'expense_date',
-                name: 'expense_date',
-                colSpan: 6,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <DateField
-                        {...field}
-                        label={t('finance.date', 'Expense Date')}
-                        error={error}
-                        required
-                        leftSection={<RiCalendarLine size={16} className="text-slate-400 dark:text-[#85F40F]" />}
-                        classNames={inputClasses}
-                    />
-                )
-            },
-            {
-                id: 'category',
-                name: 'category',
-                colSpan: 6,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <SelectField
-                        {...field}
-                        label={t('finance.category', 'Category')}
-                        placeholder={t('finance.category', 'Category')}
-                        searchable
-                        data={categoryOptions}
-                        error={error}
-                        required
-                        leftSection={<RiPriceTag3Line size={16} className="text-slate-400" />}
-                        classNames={inputClasses}
-                    />
-                )
-            },
-            {
-                id: 'type',
-                name: 'type',
-                colSpan: 6,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <SelectField
-                        {...field}
-                        label={t('finance.nature', 'Expense Nature')}
-                        placeholder={t('finance.nature', 'Expense Nature')}
-                        searchable
-                        data={typeOptions}
-                        error={error}
-                        required
-                        leftSection={<RiPieChartLine size={16} className="text-slate-400" />}
-                        classNames={inputClasses}
-                    />
-                )
-            },
-            {
-                id: 'vendor',
-                name: 'vendor',
-                colSpan: 6,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <TextInputField
-                        {...field}
-                        label={t('finance.vendor', 'Vendor / Payee')}
-                        placeholder={t('finance.vendorPlaceholder', 'e.g. Al-Nasr AC Maintenance, Landlord')}
-                        error={error}
-                        leftSection={<RiUserFollowLine size={16} className="text-slate-400" />}
-                        classNames={inputClasses}
-                    />
-                )
-            },
-            {
-                id: 'receipt_number',
-                name: 'receipt_number',
-                colSpan: 6,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <TextInputField
-                        {...field}
-                        label={t('finance.receiptNumber', 'Receipt / Invoice #')}
-                        placeholder={t('finance.receiptPlaceholder', 'e.g. REC-9842')}
-                        error={error}
-                        leftSection={<RiBillLine size={16} className="text-slate-400" />}
-                        classNames={inputClasses}
-                    />
-                )
-            },
-            {
-                id: 'notes',
-                name: 'notes',
-                colSpan: 12,
-                condition: () => true,
-                component: ({ field, error }) => (
-                    <TextInputField
-                        {...field}
-                        textarea
-                        label={t('finance.notes', 'Internal Notes')}
-                        placeholder={t('finance.notesPlaceholder', 'Additional audit details, payment method, bank ref...')}
-                        error={error}
-                        minRows={2.5}
-                        autosize
-                        leftSection={<RiStickyNoteLine size={16} className="text-slate-400" />}
-                        classNames={inputClasses}
-                    />
-                )
-            }
-        ],
-        validationSchema,
-        onSubmit: handleSubmit,
-        isLoading,
-        defaultValues
-    };
-
-    return { form };
+export const mapBackendExpenseErrors = (
+    data: unknown,
+    setError: (field: string, error: { type: string; message: string }) => void,
+    t: any,
+) => {
+    const errors = (data as { errors?: Record<string, unknown> } | null)?.errors;
+    if (!errors || typeof errors !== 'object') return false;
+    let mapped = false;
+    for (const [field, value] of Object.entries(errors)) {
+        if (!['category', 'amount', 'expense_date', 'notes'].includes(field) || !Array.isArray(value)) continue;
+        const message = String(value[0] ?? 'finance.errors.amountInvalid');
+        setError(field, { type: 'server', message: String(t(message, message)) });
+        mapped = true;
+    }
+    return mapped;
 };
 
-export { getExpenseValidationSchema, expenseValidationSchema };
+export const DynamicFormFields = ({
+    onClose,
+    visibleMonths = [],
+    onJumpToMonth,
+}: {
+    onClose?: () => void;
+    visibleMonths?: string[];
+    onJumpToMonth?: (month: string) => void;
+} = {}) => {
+    const { t } = useTranslation();
+    const { toast } = useToast();
+    const queryClient = useQueryClient();
+    const createMutation = useCreateExpenseMutation();
+
+    const categoryOptions = useMemo(
+        () => EXPENSE_CATEGORIES.map((category) => ({
+            value: category,
+            label: t(`finance.${category}`, category),
+        })),
+        [t],
+    );
+
+    const onSubmit = useCallback(async (data: CreateExpenseInput & { amount: number | string }, helpers) => {
+        helpers?.clearErrors?.();
+        try {
+            const payload: CreateExpenseInput = {
+                category: data.category,
+                amount: Number(data.amount),
+                expense_date: String(data.expense_date),
+                ...(typeof data.notes === 'string' && data.notes.trim()
+                    ? { notes: data.notes.trim() }
+                    : {}),
+            };
+            const response = await createMutation.createExpense(payload);
+            const month = String(response?.data?.expense_date ?? payload.expense_date).slice(0, 7);
+
+            helpers?.reset?.();
+            onClose?.();
+
+            const outsideVisiblePeriod = !visibleMonths.includes(month);
+            toast.success(
+                t(outsideVisiblePeriod ? 'finance.expenseSavedOtherMonth' : 'finance.expenseSavedMonth', {
+                    month,
+                }),
+                5000,
+                outsideVisiblePeriod && onJumpToMonth
+                    ? {
+                        label: t('finance.jumpToMonth', 'Jump to month'),
+                        onClick: () => onJumpToMonth(month),
+                    }
+                    : null,
+            );
+        } catch (error) {
+            if (error instanceof ApiError && error.status === 422) {
+                const mapped = mapBackendExpenseErrors(error.data, helpers?.setError, t);
+                if (!mapped) toast.error(t('common.errorOccurred', 'Please check the submitted values.'));
+                return;
+            }
+            if (error instanceof ApiError && error.status === 401) return;
+            if (error instanceof ApiError && error.status === 403) {
+                toast.error(t('finance.permissionDenied', 'You do not have permission to record expenses.'));
+                return;
+            }
+            if (
+                !(error instanceof ApiError)
+                || [502, 503, 504].includes(error.status)
+            ) {
+                await queryClient.invalidateQueries({
+                    queryKey: expenseKeys.list(),
+                    refetchType: 'active',
+                });
+                toast.warning(t('finance.expenseUnconfirmed', 'We could not confirm the result. Check the expense list before trying again.'));
+                return;
+            }
+            toast.error(t('common.errorOccurred', 'An error occurred. Please try again.'));
+        }
+    }, [createMutation, onClose, queryClient, toast, t, visibleMonths]);
+
+    return {
+        form: {
+            fields: [
+                {
+                    id: 'category',
+                    name: 'category',
+                    colSpan: 6,
+                    component: ({ field, error }) => (
+                        <SelectField
+                            {...field}
+                            label={t('finance.category', 'Category')}
+                            data={categoryOptions}
+                            error={error ? t(String(error)) : undefined}
+                            required
+                            leftSection={<RiPriceTag3Line size={16} className="text-slate-400" />}
+                            classNames={inputClasses}
+                        />
+                    ),
+                },
+                {
+                    id: 'amount',
+                    name: 'amount',
+                    colSpan: 6,
+                    component: ({ field, error }) => (
+                        <TextInputField
+                            {...field}
+                            value={field.value ?? ''}
+                            type="text"
+                            inputMode="decimal"
+                            label={t('finance.amount', 'Amount (EGP)')}
+                            placeholder="0.00"
+                            error={error ? t(String(error)) : undefined}
+                            required
+                            leftSection={<RiMoneyDollarCircleLine size={16} className="text-emerald-500" />}
+                            rightSection={<span className="text-[11px] font-bold text-slate-400 pe-2">EGP</span>}
+                            classNames={inputClasses}
+                        />
+                    ),
+                },
+                {
+                    id: 'expense_date',
+                    name: 'expense_date',
+                    colSpan: 12,
+                    component: ({ field, error }) => (
+                        <DateField
+                            {...field}
+                            label={t('finance.date', 'Expense Date')}
+                            error={error ? t(String(error)) : undefined}
+                            required
+                            minDate="2000-01-01"
+                            leftSection={<RiCalendarLine size={16} className="text-slate-400" />}
+                            classNames={inputClasses}
+                        />
+                    ),
+                },
+                {
+                    id: 'notes',
+                    name: 'notes',
+                    colSpan: 12,
+                    component: ({ field, error }) => (
+                        <TextInputField
+                            {...field}
+                            textarea
+                            value={field.value ?? ''}
+                            label={t('finance.notes', 'Notes')}
+                            placeholder={t('finance.notesPlaceholder', 'Optional notes or details...')}
+                            error={error ? t(String(error)) : undefined}
+                            minRows={2.5}
+                            autosize
+                            leftSection={<RiStickyNoteLine size={16} className="text-slate-400" />}
+                            classNames={inputClasses}
+                        />
+                    ),
+                },
+            ],
+            validationSchema: expenseFormSchema,
+            onSubmit,
+            isLoading: createMutation.isPending,
+            defaultValues: getExpenseDefaultValues(),
+        },
+    };
+};
+
 export default DynamicFormFields;

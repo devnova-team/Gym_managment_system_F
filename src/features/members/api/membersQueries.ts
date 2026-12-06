@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
 import { toList } from '@/shared/utils/apiResponse';
+import { memberChanged } from '@/shared/api/invalidation';
 
 export type Member = {
     id: number | string;
@@ -130,14 +131,8 @@ export const useCreateMemberMutation = () => {
                     memberKeys.detail(createdMember.id),
                     { success: true, data: { member: createdMember } },
                 );
-            } else {
-                queryClient.invalidateQueries({ queryKey: memberKeys.all });
             }
-
-            return queryClient.invalidateQueries({
-                queryKey: queryKeys.dashboard,
-                refetchType: 'active',
-            });
+            return memberChanged(queryClient, { refreshMemberQueries: !createdMember });
         },
     });
 };
@@ -166,15 +161,11 @@ export const useUpdateMemberMutation = () => {
                     memberKeys.detail(id),
                     { success: true, data: { member: updatedMember } },
                 );
-            } else {
-                queryClient.invalidateQueries({ queryKey: memberKeys.all });
-                queryClient.invalidateQueries({ queryKey: memberKeys.detail(id) });
             }
 
-            return Promise.all([
-                queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions, refetchType: 'active' }),
-                queryClient.invalidateQueries({ queryKey: queryKeys.dashboard, refetchType: 'active' }),
-            ]);
+            return memberChanged(queryClient, {
+                refreshMemberQueries: !updatedMember,
+            });
         },
     });
 };
@@ -197,10 +188,7 @@ export const useDeleteMemberMutation = () => {
             });
             queryClient.removeQueries({ queryKey: memberKeys.detail(id), exact: true });
 
-            return Promise.all([
-                queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions, refetchType: 'active' }),
-                queryClient.invalidateQueries({ queryKey: queryKeys.dashboard, refetchType: 'active' }),
-            ]);
+            return memberChanged(queryClient, { refreshMemberQueries: false });
         },
     });
 };

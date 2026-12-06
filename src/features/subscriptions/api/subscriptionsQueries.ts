@@ -1,6 +1,23 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
+import { subscriptionChanged } from '@/shared/api/invalidation';
+import { isRealCalendarDate } from '@/shared/utils/date';
+
+const readSubscriptionDate = (value: unknown) => {
+    if (typeof value !== 'object' || value === null) return undefined;
+    const record = value as Record<string, unknown>;
+    const data = typeof record.data === 'object' && record.data !== null
+        ? record.data as Record<string, unknown>
+        : undefined;
+    const subscription = typeof data?.subscription === 'object' && data.subscription !== null
+        ? data.subscription as Record<string, unknown>
+        : typeof record.subscription === 'object' && record.subscription !== null
+            ? record.subscription as Record<string, unknown>
+            : undefined;
+    const date = data?.start_date ?? subscription?.start_date ?? record.start_date;
+    return isRealCalendarDate(date) ? date : undefined;
+};
 import { toList } from '@/shared/utils/apiResponse';
 
 export const subscriptionKeys = {
@@ -47,44 +64,34 @@ export const useMemberLookupQuery = (search, { enabled = true } = {}) => useQuer
 // Mutations
 // ---------------------------------------------------------------------
 
-// Refresh subscriptions and related member, dashboard, and report data.
-const useInvalidateSubscriptions = () => {
-    const queryClient = useQueryClient();
-
-    return (subscriptionId?) => {
-        const invalidations = [
-            queryClient.invalidateQueries({ queryKey: subscriptionKeys.all }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.members }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.reports }),
-        ];
-        if (subscriptionId) {
-            invalidations.push(
-                queryClient.invalidateQueries({
-                    queryKey: subscriptionKeys.detail(subscriptionId),
-                }),
-            );
-        }
-        return Promise.all(invalidations);
-    };
-};
-
 // POST /api/subscriptions - Create subscription (payment_method: "cash")
 export const useCreateSubscriptionMutation = () => {
-    const invalidate = useInvalidateSubscriptions();
+    const queryClient = useQueryClient();
 
     return useMutation({
         mutationFn: (subscriptionData: Record<string, unknown>) => apiRequest('/subscriptions', { method: 'POST', body: subscriptionData }),
-        onSuccess: () => invalidate(),
+        onSuccess: (response, variables) => {
+            const transactionDate = readSubscriptionDate(response) ?? readSubscriptionDate(variables);
+            return subscriptionChanged(
+                queryClient,
+                transactionDate ? { from: transactionDate } : undefined,
+            );
+        },
     });
 };
 
 // POST /api/subscriptions/renew - Renew subscription
 export const useRenewSubscriptionMutation = () => {
-    const invalidate = useInvalidateSubscriptions();
+    const queryClient = useQueryClient();
 
     return useMutation({
         mutationFn: (renewalData: Record<string, unknown>) => apiRequest('/subscriptions/renew', { method: 'POST', body: renewalData }),
-        onSuccess: (_response, { subscription_id }) => invalidate(subscription_id),
+        onSuccess: (response, variables) => {
+            const transactionDate = readSubscriptionDate(response) ?? readSubscriptionDate(variables);
+            return subscriptionChanged(
+                queryClient,
+                transactionDate ? { from: transactionDate } : undefined,
+            );
+        },
     });
 };

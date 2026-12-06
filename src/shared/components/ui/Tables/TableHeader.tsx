@@ -39,7 +39,7 @@ const TableHeader = forwardRef<HTMLTableSectionElement, TableHeaderProps>(({ hea
                                 textAlign: align === "end" || align === "right" ? "end" : align === "center" ? "center" : "start"
                             }}
                         >
-                            {label}
+                            {String(label)}
                         </Table.Th>
                     );
                 })}
