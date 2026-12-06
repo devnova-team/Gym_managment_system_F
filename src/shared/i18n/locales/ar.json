@@ -111,57 +111,100 @@
     }
   },
   "dashboard": {
-    "title": "نظرة عامة على الجيم",
     "welcome": "أهلاً بك",
-    "subtitle": "متابعة شاملة وفورية لأداء الجيم، حركة الأعضاء، والوضع المالي.",
-    "totalMembers": "إجمالي الأعضاء",
-    "totalMembersDesc": "إجمالي الأعضاء المسجلين بالجيم",
-    "activeSubscriptions": "الاشتراكات السارية",
-    "activeMembersDesc": "أعضاء باشتراكات سارية ونشطة",
-    "activeSubscribersDesc": "أعضاء باشتراكات سارية ونشطة",
-    "presentToday": "الموجودون اليوم",
-    "peakHoursLabel": "ساعات الذروة",
-    "monthlyRevenue": "إيرادات الشهر",
-    "monthlyExpenses": "مصروفات الشهر",
-    "netProfit": "صافي الربح الشهري",
-    "quickStats": "مؤشرات الأداء السريعة",
-    "vsLastMonth": "مقارنة بالشهر السابق",
-    "vsLastWeek": "مقارنة بالأسبوع الماضي",
-    "average": "المتوسط",
-    "capacityLimit": "الحد الأقصى",
-    "checkIns": "تسجيلات الحضور",
-    "attendanceChart": "حركة الحضور الأسبوعية",
-    "attendanceSubtitle": "حجم تسجيل الحضور اليومي خلال الأسبوع الجاري",
-    "revenueVsExpenses": "الإيرادات مقابل المصروفات",
-    "revenueVsExpensesSubtitle": "مقارنة السيولة النقدية والمصروفات التشغيلية",
-    "netMargin": "هامش صافي الربح",
-    "latestMonthRevenue": "إيرادات الشهر الأخير",
-    "membershipDistribution": "توزيع باقات الاشتراكات",
-    "expiringWarning": "اشتراكات تنتهي هذا الأسبوع",
-    "recentActivity": "أحدث النشاطات",
-    "recentActivitySubtitle": "آخر عمليات تسجيل الحضور والتجديدات والاشتراكات الجديدة",
-    "viewAll": "عرض الكل",
-    "peakHours": "ذروة الاستيعاب",
-    "peakOperatingWindow": "فترة الذروة التشغيلية: ٠٦:٠٠ م - ٠٩:٠٠ م",
-    "busiestDay": "اليوم الأكثر ازدحاماً",
-    "capacityNow": "نسبة الإشغال الحالية",
-    "segmentsTitle": "تصنيفات تفاعل الأعضاء",
-    "segmentsSubtitle": "اضغط على أي تصنيف للانتقال مباشرة للتواصل مع الأعضاء ومتابعتهم",
-    "segmentNew": "أعضاء جدد",
-    "segmentNewDesc": "انضموا في آخر 5 أيام بدون تسجيل حضور",
-    "segmentExpiring": "قريب الانتهاء",
-    "segmentExpiringDesc": "باقي 5 أيام أو أقل على انتهاء الاشتراك",
-    "segmentInactive": "أعضاء منقطعون",
-    "segmentInactiveDesc": "غياب تجاوز حد الانقطاع المحدد للباقة",
-    "segmentExpired": "اشتراكات منتهية",
-    "segmentExpiredDesc": "انتهى اشتراكهم وبحاجة للتجديد الفوري",
-    "emptyTitle": "مرحباً بك في نظام إدارة الجيم!",
-    "emptyDesc": "لا توجد سجلات تشغيلية مسجلة حتى الآن. ابدأ بتسجيل أول عضو وباقات الاشتراك وسجل الحضور.",
-    "addFirstMember": "تسجيل أول عضو",
-    "addFirstExpense": "تسجيل أول مصروف",
     "demoToggle": "تبديل وضع العرض الترحيبي (بدون بيانات)",
     "showLiveData": "عرض البيانات الحية",
-    "testEmptyState": "تجربة الحالة الفارغة"
+    "testEmptyState": "تجربة الحالة الفارغة",
+    "overview": {
+      "title": "نظرة عامة على الجيم",
+      "greeting": "أهلاً، {{name}}",
+      "subtitle": "أحدث مؤشرات الأعضاء والحضور والوضع المالي في الجيم.",
+      "states": {
+        "loading": "جارٍ تحميل بيانات لوحة التحكم",
+        "queryError": "تعذر تحميل بيانات لوحة التحكم هذه.",
+        "renderError": "تعذر عرض هذا القسم من لوحة التحكم.",
+        "routeErrorTitle": "لوحة التحكم غير متاحة",
+        "routeError": "تعذر عرض النظرة العامة. حاول مرة أخرى.",
+        "retry": "إعادة المحاولة",
+        "empty": "لا توجد بيانات متاحة."
+      },
+      "priority": {
+        "title": "يحتاج إلى متابعة",
+        "allClear": "لا توجد إجراءات ذات أولوية حالياً.",
+        "brandNew": "الجيم جاهز للبدء.",
+        "unavailable": "فحوصات الأولوية غير متاحة حالياً.",
+        "someChecksUnavailable": "بعض الفحوصات غير متاحة، وقد تكون القائمة غير مكتملة.",
+        "showMembers": "عرض الأعضاء المحفوظين",
+        "hideMembers": "إخفاء الأعضاء",
+        "member": "عضو",
+        "whatsapp": "واتساب",
+        "severity": {
+          "high": "أولوية عالية",
+          "medium": "أولوية متوسطة",
+          "low": "أولوية منخفضة"
+        },
+        "actions": {
+          "segment": "مراجعة الأعضاء",
+          "reminders": "فتح التذكيرات",
+          "expenses": "مراجعة المصروفات",
+          "none": "التفاصيل"
+        },
+        "onboarding": {
+          "create-plan": "إنشاء باقة",
+          "add-member": "إضافة عضو"
+        }
+      },
+      "kpis": {
+        "title": "المؤشرات الرئيسية",
+        "activeMembers": "الأعضاء النشطون",
+        "activeMembersHint": "أعضاء باشتراكات سارية",
+        "checkedInToday": "سجلوا الحضور اليوم (حتى الآن)",
+        "checkedInTodayHint": "أحدث لقطة من إحصاءات لوحة التحكم",
+        "revenue": "الإيرادات",
+        "expenses": "المصروفات",
+        "netProfit": "صافي الربح",
+        "vsPreviousMonth": "مقارنة بالشهر السابق",
+        "unavailableMoney": "المبلغ غير متاح"
+      },
+      "periods": {
+        "month": "هذا الشهر"
+      },
+      "updatedAt": "آخر تحديث {{time}}",
+      "refresh": "تحديث",
+      "actionCenter": {
+        "title": "متابعة الأعضاء",
+        "countUnavailable": "غير متاح"
+      },
+      "segments": {
+        "new": "أعضاء جدد",
+        "expiring": "اشتراكات قاربت على الانتهاء",
+        "inactive": "أعضاء غير نشطين",
+        "expired": "اشتراكات منتهية"
+      },
+      "attendance": {
+        "title": "الحضور · ٧ أيام",
+        "description": "الإجمالي اليومي المسجل. بيانات اليوم ما زالت قيد التحديث.",
+        "chartLabel": "إجمالي الحضور خلال سبعة أيام",
+        "average": "متوسط الأيام المكتملة: {{value}}",
+        "averageUnavailable": "متوسط الأيام المكتملة غير متاح بعد.",
+        "dataSummary": "إجماليات الأيام السبعة: {{days}}. {{average}}",
+        "snapshotNote": "عدد اليوم لقطة غير نهائية، آخر تحديث {{time}}."
+      },
+      "monthly": {
+        "title": "الملخص المالي الشهري",
+        "notLoaded": "غير محمّل في الذاكرة المؤقتة",
+        "unavailable": "الملخص غير متاح"
+      }
+    },
+    "priorities": {
+      "expiring": "{{count}} اشتراك قاربت على الانتهاء.",
+      "remindersDue": "{{overdueCount}} متأخرة و{{dueTodayCount}} مستحقة اليوم. {{firstTitle}}.",
+      "expired": "{{count}} اشتراك منتهٍ يحتاج إلى متابعة.",
+      "netLoss": "صافي نتيجة هذا الشهر {{netProfit}}.",
+      "inactive": "{{count}} من الأعضاء غير نشطين وقد يحتاجون إلى متابعة.",
+      "newNoVisit": "{{count}} من الأعضاء الجدد لم يسجلوا الحضور.",
+      "quieter": "الحضور أمس ({{yesterday}}) أقل من المتوسط الأخير ({{average}})."
+    }
   },
   "members": {
     "title": "إدارة الأعضاء والاشتراكات",
@@ -255,7 +298,6 @@
     "currentlyInside": "الموجودون داخل الجيم الآن",
     "checkInTime": "وقت الحضور",
     "membersUnit": "عضو",
-    "peakHours": "ساعات الذروة",
     "syncNow": "مزامنة الآن",
     "syncRejected": "تم رفض {{count}} من تسجيلات الحضور بدون إنترنت من السيرفر وإزالتها من الانتظار.",
     "checkOut": "تسجيل خروج",
@@ -401,7 +443,37 @@
     "thisYear": "كامل السنة",
     "customPeriod": "فترة مخصصة",
     "filterByDate": "النطاق الزمني",
-    "confirmDelete": "تأكيد الحذف"
+    "confirmDelete": "تأكيد الحذف",
+    "halfYearly": "نصف سنوي",
+    "halfValue": "ن{{value}}",
+    "quarterValue": "ر{{value}}",
+    "year": "السنة",
+    "periodValue": "الشهر / الربع / النصف",
+    "totalExpensesPeriod": "مصروفات الفترة",
+    "tableCategoryScope": "التصنيف يطبق على الجدول فقط",
+    "summaryPanel": "ملخص المصروفات",
+    "summaryIncomplete": "ملخص الفترة غير مكتمل",
+    "expenseSavedMonth": "تم تسجيل المصروف لشهر {{month}}",
+    "expenseSavedOtherMonth": "تم تسجيل المصروف لشهر {{month}} خارج الفترة الظاهرة",
+    "jumpToMonth": "الانتقال إلى الشهر",
+    "permissionDenied": "ليس لديك صلاحية لتسجيل المصروفات.",
+    "expenseUnconfirmed": "تعذر تأكيد النتيجة. تحقق من قائمة المصروفات قبل المحاولة مرة أخرى.",
+    "expensesTrendCacheHint": "اتجاه المصروفات النقدية من البيانات المحملة بالفعل",
+    "errors": {
+      "categoryRequired": "تصنيف المصروف مطلوب",
+      "categoryInvalid": "تصنيف المصروف غير صالح",
+      "amountRequired": "المبلغ مطلوب",
+      "amountInvalid": "أدخل مبلغاً موجباً برقمين عشريين كحد أقصى",
+      "dateRequired": "تاريخ المصروف مطلوب",
+      "dateInvalid": "أدخل تاريخ مصروف صالحاً",
+      "dateRangeInvalid": "يجب أن يكون تاريخ البداية قبل تاريخ النهاية أو مساويًا له",
+      "dateMin": "لا يمكن أن يكون تاريخ المصروف قبل عام 2000",
+      "dateMax": "لا يمكن أن يتجاوز تاريخ المصروف أكثر من عام في المستقبل",
+      "notesMax": "يجب ألا تتجاوز الملاحظات 500 حرفاً",
+      "monthRequired": "الشهر مطلوب",
+      "monthInvalid": "أدخل شهراً صالحاً",
+      "pageInvalid": "أدخل رقم صفحة موجباً"
+    }
   },
   "store": {
     "title": "المتجر الداخلي ونقاط البيع",
@@ -453,7 +525,10 @@
     "title": "التذكيرات الإدارية",
     "addReminder": "إنشاء تذكير",
     "dueDate": "تاريخ الاستحقاق",
-    "note": "تفاصيل التذكير"
+    "note": "تفاصيل التذكير",
+    "errors": {
+      "statusInvalid": "اختر حالة تذكير صالحة."
+    }
   },
   "subscriptions": {
     "title": "الاشتراكات",

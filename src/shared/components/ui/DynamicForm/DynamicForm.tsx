@@ -22,6 +22,8 @@ const DynamicForm = ({
         formState: { errors, isValid, isDirty },
         reset,
         setValue,
+        setError,
+        clearErrors,
         watch,
     } = useForm({
         resolver: validationSchema ? yupResolver(validationSchema) : undefined,
@@ -49,7 +51,16 @@ const DynamicForm = ({
         return 'col-span-12';
     };
 
-    const onSubmit = (data) => customSubmit?.(data, { reset, setValue });
+    const submitLockRef = useRef(false);
+    const onSubmit = async (data) => {
+        if (submitLockRef.current || isLoading) return;
+        submitLockRef.current = true;
+        try {
+            await customSubmit?.(data, { reset, setValue, setError, clearErrors });
+        } finally {
+            submitLockRef.current = false;
+        }
+    };
 
     const isSubmitDisabled = Boolean((!isDirty && defaultValues?.id) || !isValid || isLoading);
 

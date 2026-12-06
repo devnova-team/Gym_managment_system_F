@@ -4,15 +4,16 @@ import PaginationComp from "@/shared/components/ui/Pagination/index";
 const TableFooter = ({
     activePage,
     page,
-    setPage,
-    total,
+    setPage = (_page: number) => {},
+    total = null,
     totalPages,
     colSpan = 1,
     size = "sm",
     totalItems,
     itemName = "records",
     scrollRef,
-    targetRef
+    targetRef = null,
+    disabled = false
 }) => {
     const currentPage = activePage || page || 1;
     const finalTotal = totalPages || total || 1;
@@ -31,6 +32,7 @@ const TableFooter = ({
                             size={size}
                             className="py-0!"
                             scrollRef={scrollRef || targetRef}
+                            disabled={disabled}
                         />
                     </div>
                 </Table.Td>

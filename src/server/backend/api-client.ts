@@ -96,6 +96,8 @@ const getForwardedResponseHeaders = (response: Response, isSecureRequest: boolea
 
 type ProxyOptions = {
     body?: unknown;
+    search?: string;
+    noStore?: boolean;
 };
 
 /**
@@ -109,19 +111,23 @@ export async function proxyBackendRequest(
     options: ProxyOptions = {},
 ): Promise<Response> {
     const requestUrl = new URL(request.url);
-    const target = getBackendUrl(path, requestUrl.search);
+    const target = getBackendUrl(path, options.search ?? requestUrl.search);
     if (!target) {
-        return Response.json(
+        const response = Response.json(
             { message: 'Backend API is not configured. Set GYM_API_BASE_URL.' },
             { status: 503 },
         );
+        if (options.noStore) response.headers.set('cache-control', 'no-store');
+        return response;
     }
 
     if (target.origin === requestUrl.origin) {
-        return Response.json(
+        const response = Response.json(
             { message: 'Backend API URL must point to the upstream backend, not this app.' },
             { status: 503 },
         );
+        if (options.noStore) response.headers.set('cache-control', 'no-store');
+        return response;
     }
 
     const response = await fetch(target, {
@@ -132,9 +138,12 @@ export async function proxyBackendRequest(
         redirect: 'manual',
     });
 
+    const headers = getForwardedResponseHeaders(response, requestUrl.protocol === 'https:');
+    if (options.noStore) headers.set('cache-control', 'no-store');
+
     return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,
-        headers: getForwardedResponseHeaders(response, requestUrl.protocol === 'https:'),
+        headers,
     });
 }

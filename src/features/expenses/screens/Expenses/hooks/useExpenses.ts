@@ -1,318 +1,244 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useDisclosure } from '@mantine/hooks';
-import { useTranslation } from 'react-i18next';
-import { mockExpensesList } from '@/features/expenses/screens/Expenses/constants/mockExpensesData';
-import { useToast } from '@/shared/providers/ToastContext';
+import { useQueries } from '@tanstack/react-query';
+import { useSearchParams } from '@/shared/hooks/useSearchParams';
+import { usePermissions } from '@/features/auth/hooks/usePermissions';
 import {
-    useTablePagination,
-    useUrlFilter,
-    useUrlSearch
-} from '@/shared/utils/useUrlPagination';
+    monthlySummaryQueryOptions,
+    useExpensesQuery,
+} from '@/features/expenses/api/expensesQueries';
+import { normalizeExpensePeriod, normalizeExpenseListParams, type ExpenseListParams } from '@/features/expenses/params';
+import { resolveExpensePeriod } from '@/features/expenses/period';
+import { currentMonthInCairo, isRealCalendarDate } from '@/shared/utils/date';
+import { EXPENSE_CATEGORIES, type ExpenseCategory, type MonthlyExpenseSummaryResponse } from '@/features/expenses/types';
+import {
+    decimalStringToMinorUnits,
+    minorUnitsToDecimal,
+    sumMinorUnits,
+} from '@/shared/utils/money';
+import { rankCategoryTotals } from '@/features/expenses/categoryMoney';
 
 export const useExpenses = () => {
-    const { t } = useTranslation();
-    const { showToast } = useToast();
+    const [searchParams, setSearchParams] = useSearchParams() as [
+        URLSearchParams,
+        (
+            nextInit: URLSearchParams | ((previous: URLSearchParams) => URLSearchParams),
+            options?: { replace?: boolean },
+        ) => void,
+    ];
+    const { isOwner } = usePermissions();
+    const [isAddModalOpen, { open: openAddModal, close: closeAddModal }] = useDisclosure(false);
 
-    // 1. Core Data State persisted in LocalStorage
-    const [expenses, setExpenses] = useState(() => {
-        const stored = localStorage.getItem('gym_expenses');
-        if (stored) {
-            try {
-                return JSON.parse(stored);
-            } catch {
-                return mockExpensesList;
+    const period = normalizeExpensePeriod({
+        period: searchParams.get('period'),
+        year: searchParams.get('year'),
+        value: searchParams.get('value'),
+    });
+    const categoryValue = searchParams.get('category')?.trim();
+    const category = EXPENSE_CATEGORIES.includes(categoryValue as ExpenseCategory)
+        ? categoryValue as ExpenseCategory
+        : undefined;
+    const rawPage = searchParams.get('page');
+    const page = /^\d+$/.test(rawPage ?? '') && Number(rawPage) > 0
+        ? Number(rawPage)
+        : 1;
+    const resolved = resolveExpensePeriod(period);
+
+    const setUrl = useCallback((updates: Record<string, string | undefined>) => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            for (const [key, value] of Object.entries(updates)) {
+                if (value) next.set(key, value);
+                else next.delete(key);
             }
-        }
-        return mockExpensesList;
+            return next;
+        }, { replace: true });
+    }, [setSearchParams]);
+
+    const setPeriodType = useCallback((type: 'month' | 'quarter' | 'half' | 'year') => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.set('period', type);
+            next.delete('page');
+            if (type === 'year') next.delete('value');
+            else if (!next.get('value')) {
+                next.set('value', String(period.value ?? Number(currentMonthInCairo().slice(5, 7))));
+            }
+            return next;
+        }, { replace: true });
+    }, [period.value, setSearchParams]);
+
+    const setPeriodYear = useCallback((year: number) => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.set('year', String(year));
+            next.delete('page');
+            return next;
+        }, { replace: true });
+    }, [setSearchParams]);
+
+    const setPeriodValue = useCallback((value: number) => {
+        setUrl({ value: String(value) });
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.delete('page');
+            return next;
+        }, { replace: true });
+    }, [setSearchParams, setUrl]);
+
+    const setSelectedCategory = useCallback((value: string) => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.delete('page');
+            if (EXPENSE_CATEGORIES.includes(value as ExpenseCategory)) next.set('category', value);
+            else next.delete('category');
+            return next;
+        }, { replace: true });
+    }, [setSearchParams]);
+
+    const setPage = useCallback((value: number) => {
+        setUrl({ page: value > 1 ? String(value) : undefined });
+    }, [setUrl]);
+
+    const listParams: ExpenseListParams = normalizeExpenseListParams({
+        category,
+        from: resolved.from,
+        to: resolved.to,
+        page,
+    });
+    const listQuery = useExpensesQuery(listParams, { enabled: isOwner });
+    const listMeta = listQuery.data?.meta;
+
+    const currentMonth = currentMonthInCairo();
+    const requiredMonths = resolved.months.filter((month) => month <= currentMonth);
+    const futureMonths = resolved.months.filter((month) => month > currentMonth);
+
+    const firstFutureMonth = futureMonths[0];
+    const futureProbeParams: ExpenseListParams = firstFutureMonth
+        ? normalizeExpenseListParams({
+            from: `${firstFutureMonth}-01`,
+            to: resolved.to,
+            page: 1,
+        })
+        : normalizeExpenseListParams({ from: resolved.from, to: resolved.to, page: 1 });
+    const futureProbe = useExpensesQuery(futureProbeParams, {
+        enabled: isOwner && futureMonths.length > 0,
+    });
+    const futureData = futureProbe.data?.meta?.total ?? 0;
+
+    const summaryMonths = futureMonths.length > 0
+        ? futureData > 0
+            ? [...requiredMonths, ...futureMonths]
+            : requiredMonths
+        : requiredMonths;
+
+    const summaryQueries = useQueries({
+        queries: summaryMonths.map((month) => monthlySummaryQueryOptions(month, { enabled: isOwner })),
     });
 
-    // 2. Demo Modes & UI Loading States (Like Feature 3 DashboardOverview)
-    const [isLoading, setIsLoading] = useState(false);
-    const [isEmptyMode, setIsEmptyMode] = useState(false);
-
-    // 3. URL Synchronization for Pagination & Page Size
-    const {
-        page,
-        setPage,
-        pageSize,
-        handlePageSizeChange
-    } = useTablePagination(
-        { page: 'page', pageSize: 'pageSize' },
-        { page: 1, pageSize: 6 }
-    );
-
-    // 4. URL Synchronization for Category, Nature, and Period Filters (Empty initial state)
-    const [selectedCategory, setSelectedCategory] = useUrlFilter('category', '', 'page');
-    const [selectedType, setSelectedType] = useUrlFilter('type', '', 'page');
-    const [selectedPeriod, setSelectedPeriod] = useUrlFilter('period', '', 'page');
-
-    // 5. URL Synchronization for Search Query
-    const [searchQuery, setSearchQuery] = useUrlSearch('search', '', 'page');
-
-    // Demo Toggle handler
-    const toggleEmptyMode = useCallback(() => {
-        setIsLoading(true);
-        setTimeout(() => {
-            setIsEmptyMode((prev) => !prev);
-            setIsLoading(false);
-        }, 300);
-    }, []);
-
-    // Persist helper
-    const persistExpenses = (updatedList) => {
-        setExpenses(updatedList);
-        localStorage.setItem('gym_expenses', JSON.stringify(updatedList));
-    };
-
-    // Add Expense (Optimistic & LocalStorage)
-    const addExpense = useCallback((newExpense) => {
-        const expenseWithGym = {
-            ...newExpense,
-            gym_id: newExpense.gym_id || 'gym-001',
-            id: newExpense.id || `exp-${Date.now()}`
-        };
-        const updated = [expenseWithGym, ...expenses];
-        persistExpenses(updated);
-        showToast({
-            type: 'success',
-            message: t('finance.expenseAdded', 'Expense recorded successfully')
-        });
-    }, [expenses, showToast, t]);
-
-    // Edit Expense
-    const editExpense = useCallback((updatedExpense) => {
-        const updated = expenses.map((item) =>
-            item.id === updatedExpense.id ? { ...item, ...updatedExpense } : item
+    const summaries = summaryQueries.map((query, index) => ({
+        month: summaryMonths[index],
+        data: query.data as MonthlyExpenseSummaryResponse | undefined,
+        isLoading: query.isPending,
+        isError: query.isError,
+        refetch: query.refetch,
+    }));
+    const summaryLoading = summaries.some((summary) => summary.isLoading);
+    const summaryError = summaries.some((summary) => summary.isError);
+    const summaryInvalid = summaries.some((summary) => {
+        if (!summary.data) return false;
+        return Object.entries(summary.data.categories ?? {}).some(([, value]) =>
+            decimalStringToMinorUnits(value) === null,
         );
-        persistExpenses(updated);
-        showToast({
-            type: 'success',
-            message: t('finance.expenseUpdated', 'Expense updated successfully')
-        });
-    }, [expenses, showToast, t]);
+    });
 
-    // Delete Expense
-    const deleteExpense = useCallback((id) => {
-        const updated = expenses.filter((item) => item.id !== id);
-        persistExpenses(updated);
-        showToast({
-            type: 'info',
-            message: t('finance.expenseDeleted', 'Expense deleted successfully')
-        });
-    }, [expenses, showToast, t]);
-
-    // Modal States & Handlers (via Mantine useDisclosure)
-    const [isAddModalOpen, { open: openAddModal, close: closeAddModal }] = useDisclosure(false);
-    const [isDeleteModalOpen, { open: openDeleteModal, close: closeDeleteModal }] = useDisclosure(false);
-    const [editingExpense, setEditingExpense] = useState(null);
-    const [deletingExpense, setDeletingExpense] = useState(null);
-
-    const handleOpenAddModal = useCallback(() => {
-        setEditingExpense(null);
-        openAddModal();
-    }, [openAddModal]);
-
-    const handleOpenEdit = useCallback((expense) => {
-        setEditingExpense(expense);
-        openAddModal();
-    }, [openAddModal]);
-
-    const handleCloseModal = useCallback(() => {
-        closeAddModal();
-        setEditingExpense(null);
-    }, [closeAddModal]);
-
-    const handleOpenDelete = useCallback((expense) => {
-        setDeletingExpense(expense);
-        openDeleteModal();
-    }, [openDeleteModal]);
-
-    const handleCloseDelete = useCallback(() => {
-        closeDeleteModal();
-        setDeletingExpense(null);
-    }, [closeDeleteModal]);
-
-    const handleConfirmDelete = useCallback(() => {
-        if (deletingExpense?.id) {
-            deleteExpense(deletingExpense.id);
-            closeDeleteModal();
-            setDeletingExpense(null);
+    const categoryTotals: Record<string, string> = Object.fromEntries(EXPENSE_CATEGORIES.map((key) => [key, '0.00']));
+    for (const summary of summaries) {
+        if (!summary.data) continue;
+        for (const [runtimeCategory, value] of Object.entries(summary.data.categories ?? {})) {
+            if (typeof value !== 'string') continue;
+            const categoryKey = EXPENSE_CATEGORIES.includes(runtimeCategory as ExpenseCategory)
+                ? runtimeCategory as ExpenseCategory
+                : 'other';
+            const sum = sumMinorUnits([categoryTotals[categoryKey], value]);
+            if (sum !== null) categoryTotals[categoryKey] = minorUnitsToDecimal(sum);
         }
-    }, [deletingExpense, deleteExpense, closeDeleteModal]);
+    }
 
-    // Base data based on empty mode toggle
-    const baseExpenses = isEmptyMode ? [] : expenses;
+    const ranked = rankCategoryTotals(categoryTotals);
+    const topCategory = ranked.find((item) => item.minor > globalThis.BigInt(0)) ?? ranked[ranked.length - 1];
+    const totalMinor = sumMinorUnits(Object.values(categoryTotals));
 
-    // Filtered Expenses List
-    const filteredExpenses = useMemo(() => {
-        if (isEmptyMode) return [];
+    const dataComplete = !summaryLoading
+        && !summaryError
+        && !summaryInvalid
+        && summaries.length > 0
+        && summaries.every((summary) => Boolean(summary.data));
+    const stats = dataComplete ? {
+        totalMinor,
+        topCategory: topCategory?.category ?? 'other',
+        topCategoryMinor: topCategory?.minor ?? globalThis.BigInt(0),
+        categoryBreakdown: categoryTotals,
+    } : null;
 
-        return baseExpenses.filter((item) => {
-            // Category filter
-            if (selectedCategory && selectedCategory !== 'all' && item.category !== selectedCategory) {
-                return false;
-            }
+    useEffect(() => {
+        if (!listMeta?.last_page) return;
+        if (page > listMeta.last_page) setPage(listMeta.last_page || 1);
+    }, [listMeta?.last_page, page, setPage]);
 
-            // Nature filter (fixed / variable)
-            if (selectedType && selectedType !== 'all' && item.type !== selectedType) {
-                return false;
-            }
+    const clearFilters = useCallback(() => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.delete('category');
+            next.delete('page');
+            return next;
+        }, { replace: true });
+    }, [setSearchParams]);
 
-            // Period filter
-            if (selectedPeriod && selectedPeriod !== 'all') {
-                if (selectedPeriod === 'this_month') {
-                    const date = new Date(item.expense_date);
-                    const now = new Date('2026-10-01');
-                    if (date.getMonth() !== now.getMonth() || date.getFullYear() !== now.getFullYear()) {
-                        return false;
-                    }
-                } else if (selectedPeriod === 'last_month') {
-                    const date = new Date(item.expense_date);
-                    if (date.getMonth() !== 8 || date.getFullYear() !== 2026) {
-                        return false;
-                    }
-                } else if (selectedPeriod === 'this_quarter') {
-                    const date = new Date(item.expense_date);
-                    const month = date.getMonth(); // 9 = Oct (Q4), 6..8 = Q3
-                    if (month < 9 && date.getFullYear() === 2026) {
-                        return false;
-                    }
-                } else if (selectedPeriod === 'this_year') {
-                    const date = new Date(item.expense_date);
-                    if (date.getFullYear() !== 2026) {
-                        return false;
-                    }
-                }
-            }
-
-            // Search query
-            if (searchQuery && searchQuery.trim()) {
-                const q = searchQuery.toLowerCase().trim();
-                const title = (item.title || '').toLowerCase();
-                const vendor = (item.vendor || '').toLowerCase();
-                const receipt = (item.receipt_number || '').toLowerCase();
-                const notes = (item.notes || '').toLowerCase();
-                return title.includes(q) || vendor.includes(q) || receipt.includes(q) || notes.includes(q);
-            }
-
-            return true;
-        });
-    }, [baseExpenses, isEmptyMode, selectedCategory, selectedType, selectedPeriod, searchQuery]);
-
-    // Pagination calculations
-    const totalCount = filteredExpenses.length;
-    const totalPages = Math.ceil(totalCount / pageSize) || 1;
-    const paginatedExpenses = useMemo(() => {
-        const start = (page - 1) * pageSize;
-        return filteredExpenses.slice(start, start + pageSize);
-    }, [filteredExpenses, page, pageSize]);
-
-    // Computed Stats for KPI Cards and Charts
-    const stats = useMemo(() => {
-        if (isEmptyMode || filteredExpenses.length === 0) {
-            return {
-                totalAmount: 0,
-                fixedAmount: 0,
-                variableAmount: 0,
-                totalCount: 0,
-                topCategory: { key: 'rent', amount: 0 },
-                categoryBreakdown: {}
-            };
-        }
-
-        let totalAmount = 0;
-        let fixedAmount = 0;
-        let variableAmount = 0;
-        const categoryCounts = {};
-
-        filteredExpenses.forEach((item) => {
-            const amt = Number(item.amount) || 0;
-            totalAmount += amt;
-
-            if (item.type === 'fixed') {
-                fixedAmount += amt;
-            } else {
-                variableAmount += amt;
-            }
-
-            const cat = item.category || 'other';
-            categoryCounts[cat] = (categoryCounts[cat] || 0) + amt;
-        });
-
-        let topCatKey = 'rent';
-        let maxAmt = 0;
-        Object.entries(categoryCounts).forEach(([cat, amt]) => {
-            if (amt > maxAmt) {
-                maxAmt = amt;
-                topCatKey = cat;
-            }
-        });
-
-        return {
-            totalAmount,
-            fixedAmount,
-            variableAmount,
-            totalCount: filteredExpenses.length,
-            topCategory: {
-                key: topCatKey,
-                amount: maxAmt
-            },
-            categoryBreakdown: categoryCounts
-        };
-    }, [filteredExpenses, isEmptyMode]);
+    const refetch = useCallback(async () => {
+        await Promise.all([
+            listQuery.refetch(),
+            futureProbe.refetch(),
+            ...summaryQueries.map((query) => query.refetch()),
+        ]);
+    }, [futureProbe, listQuery, summaryQueries]);
 
     return {
-        // Data & Pagination
-        expenses: paginatedExpenses,
-        allFilteredExpenses: filteredExpenses,
-        rawExpenses: baseExpenses,
-        totalCount,
-        totalPages,
+        period,
+        resolved,
+        category,
         page,
-        setPage,
-        pageSize,
-        handlePageSizeChange,
-
-        // Filters
-        searchQuery,
-        setSearchQuery,
-        selectedCategory,
+        setPeriodType,
+        setPeriodYear,
+        setPeriodValue,
         setSelectedCategory,
-        selectedType,
-        setSelectedType,
-        selectedPeriod,
-        setSelectedPeriod,
-
-        // Actions & CRUD
-        addExpense,
-        editExpense,
-        deleteExpense,
-
-        // Modal States & Handlers (Mantine useDisclosure)
+        setPage,
+        clearFilters,
+        expenses: listQuery.data?.data ?? [],
+        totalCount: listMeta?.total ?? 0,
+        totalPages: listMeta?.last_page ?? 1,
+        pageSize: listMeta?.per_page ?? 15,
+        listLoading: listQuery.isPending,
+        listFetching: listQuery.isFetching,
+        listError: listQuery.isError,
+        refetchList: listQuery.refetch,
+        summaryLoading,
+        summaryError: summaryError || summaryInvalid,
+        summaryIncomplete: summaryError || summaryInvalid,
+        stats,
+        categoryTotals,
+        refetch,
+        refetchSummaries: () => Promise.all(summaries.filter((summary) =>
+            summary.isError,
+        ).map((summary) => summary.refetch())),
+        isEmpty: !listQuery.isPending && !listQuery.isError && (listQuery.data?.data?.length ?? 0) === 0,
         isAddModalOpen,
         openAddModal,
         closeAddModal,
-        isDeleteModalOpen,
-        openDeleteModal,
-        closeDeleteModal,
-        editingExpense,
-        setEditingExpense,
-        deletingExpense,
-        setDeletingExpense,
-        handleOpenAddModal,
-        handleOpenEdit,
-        handleCloseModal,
-        handleOpenDelete,
-        handleCloseDelete,
-        handleConfirmDelete,
-
-        // Stats & UI States
-        stats,
-        isLoading,
-        setIsLoading,
-        isEmptyMode,
-        toggleEmptyMode,
-        hasNoData: isEmptyMode || baseExpenses.length === 0
+        handleOpenAddModal: openAddModal,
+        handleCloseModal: closeAddModal,
+        isOwner,
+        isRealCalendarDate,
     };
 };
 

@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
 import { toList } from '@/shared/utils/apiResponse';
+import { attendanceChanged } from '@/shared/api/invalidation';
 
 export const attendanceKeys = {
     all: queryKeys.attendance,
@@ -41,22 +42,15 @@ export const useCurrentlyInsideQuery = ({ page = 1 } = {}) => useQuery({
 // Mutations
 // ---------------------------------------------------------------------
 
-// Refresh attendance and the related dashboard/member data after attendance changes.
-const useInvalidateAttendance = () => {
+// One successful sync mutation represents one offline batch event.
+const useInvalidateAttendance = (segmentMembershipChanged: boolean) => {
     const queryClient = useQueryClient();
-
-    return () => {
-        return Promise.all([
-            queryClient.invalidateQueries({ queryKey: attendanceKeys.all }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.members }),
-        ]);
-    };
+    return () => attendanceChanged(queryClient, { segmentMembershipChanged });
 };
 
 // POST /api/attendance/check-in - Check in a member
 export const useCheckInMutation = () => {
-    const invalidate = useInvalidateAttendance();
+    const invalidate = useInvalidateAttendance(true);
 
     return useMutation({
         mutationFn: ({ member_id }: { member_id: number | string }) => apiRequest('/attendance/check-in', { method: 'POST', body: { member_id } }),
@@ -66,7 +60,7 @@ export const useCheckInMutation = () => {
 
 // POST /api/attendance/{id}/check-out - Check out an attendance record
 export const useCheckOutMutation = () => {
-    const invalidate = useInvalidateAttendance();
+    const invalidate = useInvalidateAttendance(false);
 
     return useMutation({
         mutationFn: (attendanceId: number | string) => apiRequest(`/attendance/${encodeURIComponent(attendanceId)}/check-out`, { method: 'POST' }),
@@ -76,7 +70,7 @@ export const useCheckOutMutation = () => {
 
 // POST /api/attendance/sync - Sync offline check-ins (max 50 records per request)
 export const useSyncAttendanceMutation = () => {
-    const invalidate = useInvalidateAttendance();
+    const invalidate = useInvalidateAttendance(true);
 
     return useMutation({
         mutationFn: (payload: { records: Record<string, unknown>[] }) => apiRequest('/attendance/sync', { method: 'POST', body: payload }),

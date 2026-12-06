@@ -111,57 +111,100 @@
     }
   },
   "dashboard": {
-    "title": "Gym Overview",
     "welcome": "Welcome back",
-    "subtitle": "Track your gym performance, member activity, and financial health in real time.",
-    "totalMembers": "Total Members",
-    "totalMembersDesc": "Total registered gym members",
-    "activeSubscriptions": "Active Subscriptions",
-    "activeMembersDesc": "Active subscribed members",
-    "activeSubscribersDesc": "Active subscribed members",
-    "presentToday": "Present Today",
-    "peakHoursLabel": "Peak Hours",
-    "monthlyRevenue": "Monthly Revenue",
-    "monthlyExpenses": "Monthly Expenses",
-    "netProfit": "Net Profit (Month)",
-    "quickStats": "Quick Key Performance Indicators",
-    "vsLastMonth": "vs last month",
-    "vsLastWeek": "vs last week",
-    "average": "Average",
-    "capacityLimit": "Capacity Limit",
-    "checkIns": "Check-ins",
-    "attendanceChart": "Weekly Attendance Traffic",
-    "attendanceSubtitle": "Daily check-in volume across the current week",
-    "revenueVsExpenses": "Revenue vs Expenses",
-    "revenueVsExpensesSubtitle": "Cash revenue vs operating expenses trend",
-    "netMargin": "Net Margin",
-    "latestMonthRevenue": "Latest Month Revenue",
-    "membershipDistribution": "Membership Plans Distribution",
-    "expiringWarning": "Members Expiring This Week",
-    "recentActivity": "Recent Activities",
-    "recentActivitySubtitle": "Latest check-ins, renewals, and registrations",
-    "viewAll": "View All",
-    "peakHours": "Peak Capacity",
-    "peakOperatingWindow": "Peak operating window: 06:00 PM - 09:00 PM",
-    "busiestDay": "Busiest Day",
-    "capacityNow": "Current Capacity",
-    "segmentsTitle": "Member Engagement Segments",
-    "segmentsSubtitle": "Click any segment card to view and contact members directly",
-    "segmentNew": "New Members",
-    "segmentNewDesc": "Joined in the last 5 days without check-in",
-    "segmentExpiring": "Expiring Soon",
-    "segmentExpiringDesc": "Expiring in 5 days or less",
-    "segmentInactive": "Inactive Members",
-    "segmentInactiveDesc": "No attendance beyond absence threshold",
-    "segmentExpired": "Expired Subscriptions",
-    "segmentExpiredDesc": "Ended subscription needing renewal",
-    "emptyTitle": "Welcome to Your Gym Management System!",
-    "emptyDesc": "No operational records yet. Start by registering members, subscription plans, and logging attendance.",
-    "addFirstMember": "Register First Member",
-    "addFirstExpense": "Record First Expense",
     "demoToggle": "Toggle Empty State Demo",
     "showLiveData": "Show Live Data",
-    "testEmptyState": "Test Empty State"
+    "testEmptyState": "Test Empty State",
+    "overview": {
+      "title": "Gym overview",
+      "greeting": "Welcome, {{name}}",
+      "subtitle": "The latest member, attendance, and financial signals for your gym.",
+      "states": {
+        "loading": "Loading dashboard data",
+        "queryError": "This dashboard data could not be loaded.",
+        "renderError": "This dashboard section could not be displayed.",
+        "routeErrorTitle": "Dashboard unavailable",
+        "routeError": "The overview could not be displayed. Try again.",
+        "retry": "Retry",
+        "empty": "No data is available."
+      },
+      "priority": {
+        "title": "Needs attention",
+        "allClear": "No priority actions right now.",
+        "brandNew": "Your gym is ready to get started.",
+        "unavailable": "Priority checks are currently unavailable.",
+        "someChecksUnavailable": "Some checks are unavailable, so this list may be incomplete.",
+        "showMembers": "Show cached members",
+        "hideMembers": "Hide members",
+        "member": "Member",
+        "whatsapp": "WhatsApp",
+        "severity": {
+          "high": "High priority",
+          "medium": "Medium priority",
+          "low": "Low priority"
+        },
+        "actions": {
+          "segment": "Review members",
+          "reminders": "Open reminders",
+          "expenses": "Review expenses",
+          "none": "Details"
+        },
+        "onboarding": {
+          "create-plan": "Create a plan",
+          "add-member": "Add a member"
+        }
+      },
+      "kpis": {
+        "title": "Key metrics",
+        "activeMembers": "Active members",
+        "activeMembersHint": "Members with an active subscription",
+        "checkedInToday": "Checked in today (so far)",
+        "checkedInTodayHint": "Latest Dashboard Stats snapshot",
+        "revenue": "Revenue",
+        "expenses": "Expenses",
+        "netProfit": "Net profit",
+        "vsPreviousMonth": "vs previous calendar month",
+        "unavailableMoney": "Amount unavailable"
+      },
+      "periods": {
+        "month": "This month"
+      },
+      "updatedAt": "Updated at {{time}}",
+      "refresh": "Refresh",
+      "actionCenter": {
+        "title": "Member follow-up",
+        "countUnavailable": "Unavailable"
+      },
+      "segments": {
+        "new": "New members",
+        "expiring": "Expiring soon",
+        "inactive": "Inactive members",
+        "expired": "Expired subscriptions"
+      },
+      "attendance": {
+        "title": "Attendance · 7 days",
+        "description": "Reported daily totals. Today's value is still in progress.",
+        "chartLabel": "Seven-day attendance totals",
+        "average": "Average on completed days: {{value}}",
+        "averageUnavailable": "Completed-day average is not available yet.",
+        "dataSummary": "Seven-day totals: {{days}}. {{average}}",
+        "snapshotNote": "Today's count is a non-final snapshot, updated at {{time}}."
+      },
+      "monthly": {
+        "title": "Monthly financial summary",
+        "notLoaded": "Not loaded in cache",
+        "unavailable": "Summary unavailable"
+      }
+    },
+    "priorities": {
+      "expiring": "{{count}} subscriptions expire soon.",
+      "remindersDue": "{{overdueCount}} overdue and {{dueTodayCount}} due today. {{firstTitle}}.",
+      "expired": "{{count}} expired subscriptions need follow-up.",
+      "netLoss": "This month's net result is {{netProfit}}.",
+      "inactive": "{{count}} inactive members may need a follow-up.",
+      "newNoVisit": "{{count}} new members have not checked in.",
+      "quieter": "Attendance yesterday ({{yesterday}}) was below the recent average ({{average}})."
+    }
   },
   "members": {
     "title": "Members Management",
@@ -257,7 +300,6 @@
     "currentlyInside": "Members Inside Right Now",
     "checkInTime": "Check-in Time",
     "membersUnit": "members",
-    "peakHours": "Peak Hours",
     "syncNow": "Sync now",
     "syncRejected": "{{count}} offline check-in(s) were rejected by the server and removed from the queue.",
     "checkOut": "Check Out",
@@ -403,7 +445,37 @@
     "thisYear": "Full Year",
     "customPeriod": "Custom Date Range",
     "filterByDate": "Date Range",
-    "confirmDelete": "Delete Record"
+    "confirmDelete": "Delete Record",
+    "halfYearly": "Half-yearly",
+    "halfValue": "H{{value}}",
+    "quarterValue": "Q{{value}}",
+    "year": "Year",
+    "periodValue": "Month / quarter / half",
+    "totalExpensesPeriod": "Period Expenses",
+    "tableCategoryScope": "Category applies to the table only",
+    "summaryPanel": "Expense summary",
+    "summaryIncomplete": "The period summary is incomplete",
+    "expenseSavedMonth": "Expense recorded for {{month}}",
+    "expenseSavedOtherMonth": "Expense recorded for {{month}}, outside the visible period",
+    "jumpToMonth": "Jump to month",
+    "permissionDenied": "You do not have permission to record expenses.",
+    "expenseUnconfirmed": "We could not confirm the result. Check the expense list before trying again.",
+    "expensesTrendCacheHint": "Cash-only expense trend from data already loaded",
+    "errors": {
+      "categoryRequired": "Expense category is required",
+      "categoryInvalid": "Invalid expense category",
+      "amountRequired": "Amount is required",
+      "amountInvalid": "Enter a positive amount with at most 2 decimal places",
+      "dateRequired": "Expense date is required",
+      "dateInvalid": "Enter a valid expense date",
+      "dateRangeInvalid": "The start date must be before or equal to the end date",
+      "dateMin": "Expense date cannot be earlier than year 2000",
+      "dateMax": "Expense date cannot be more than 1 year in the future",
+      "notesMax": "Notes cannot exceed 500 characters",
+      "monthRequired": "Month is required",
+      "monthInvalid": "Enter a valid month",
+      "pageInvalid": "Enter a positive page number"
+    }
   },
   "store": {
     "title": "Internal Store & POS",
@@ -455,7 +527,10 @@
     "title": "Administrative Reminders",
     "addReminder": "Create Reminder",
     "dueDate": "Due Date",
-    "note": "Reminder Details"
+    "note": "Reminder Details",
+    "errors": {
+      "statusInvalid": "Select a valid reminder status."
+    }
   },
   "subscriptions": {
     "title": "Subscriptions",

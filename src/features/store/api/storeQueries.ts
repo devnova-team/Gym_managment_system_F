@@ -1,6 +1,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
+import { saleChanged, storeProductChanged } from '@/shared/api/invalidation';
+import { isRealCalendarDate } from '@/shared/utils/date';
+
+const readSaleDate = (value: unknown) => {
+    if (typeof value !== 'object' || value === null) return undefined;
+    const record = value as Record<string, unknown>;
+    const data = typeof record.data === 'object' && record.data !== null
+        ? record.data as Record<string, unknown>
+        : undefined;
+    const sale = typeof data?.sale === 'object' && data.sale !== null
+        ? data.sale as Record<string, unknown>
+        : undefined;
+    const date = data?.sale_date ?? sale?.sale_date ?? record.sale_date;
+    return isRealCalendarDate(date) ? date : undefined;
+};
 
 export const storeKeys = {
     all: queryKeys.store,
@@ -20,7 +35,7 @@ export const useCreateStoreProductMutation = () => {
             '/store/products',
             { method: 'POST', body: productData },
         ),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: storeKeys.all }),
+        onSuccess: () => storeProductChanged(queryClient),
     });
 };
 
@@ -32,10 +47,9 @@ export const useCreateStoreSaleMutation = () => {
             '/store/sales',
             { method: 'POST', body: saleData },
         ),
-        onSuccess: () => Promise.all([
-            queryClient.invalidateQueries({ queryKey: storeKeys.all }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.reports }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.dashboard }),
-        ]),
+        onSuccess: (response, saleData) => {
+            const saleDate = readSaleDate(response) ?? readSaleDate(saleData);
+            return saleChanged(queryClient, saleDate ? { from: saleDate } : undefined);
+        },
     });
 };
