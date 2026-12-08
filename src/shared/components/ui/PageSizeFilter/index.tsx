@@ -1,6 +1,20 @@
 import { useMemo } from 'react';
 import { Select } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
+
+type PageSizeFilterProps = {
+    id?: string;
+    name?: string;
+    value?: number;
+    onChange?: (value: number) => void;
+    defaultValue?: number;
+    options?: { value: string; label: string }[];
+    placeholder?: string;
+    className?: string;
+    leftSection?: ReactNode;
+    [key: string]: any;
+};
 
 export const DEFAULT_PAGE_SIZE_OPTIONS = [
     { value: '6', label: '6 per page' },
@@ -20,7 +34,7 @@ const PageSizeFilter = ({
     className = 'w-36 sm:w-40',
     leftSection,
     ...rest
-}) => {
+}: PageSizeFilterProps) => {
     const { t, i18n } = useTranslation();
     const isRTL = i18n.dir() === 'rtl';
 

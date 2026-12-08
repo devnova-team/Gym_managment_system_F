@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { MantineProvider } from '@mantine/core';
+import { MantineProvider, type MantineColorsTuple } from '@mantine/core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { makeQueryClient } from '@/shared/api/queryClient';
@@ -26,7 +26,7 @@ const theme = {
             '#549e06',
             '#3d7603',
             '#275001',
-        ],
+        ] as unknown as MantineColorsTuple,
     },
 };
 

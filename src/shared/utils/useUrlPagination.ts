@@ -6,11 +6,12 @@ import { useCallback, useEffect, useRef } from 'react';
  */
 export const useUrlPagination = (key = 'page', initialPage = 1) => {
     const [searchParams, setSearchParams] = useSearchParams();
+    const updateSearchParams = setSearchParams;
 
     const page = Number(searchParams.get(key)) || initialPage;
 
     const setPage = useCallback((newPage) => {
-        setSearchParams((prev) => {
+        updateSearchParams((prev) => {
             const next = new URLSearchParams(prev);
             const pageNumber = typeof newPage === 'function' ? newPage(page) : newPage;
             if (pageNumber <= 1) {
@@ -20,7 +21,7 @@ export const useUrlPagination = (key = 'page', initialPage = 1) => {
             }
             return next;
         }, { replace: true });
-    }, [key, page, setSearchParams]);
+    }, [key, page, updateSearchParams]);
 
     return [page, setPage];
 };
@@ -31,11 +32,12 @@ export const useUrlPagination = (key = 'page', initialPage = 1) => {
  */
 export const useUrlFilter = (key = 'status', defaultValue = 'all', pageKey = 'page') => {
     const [searchParams, setSearchParams] = useSearchParams();
+    const updateSearchParams = setSearchParams;
 
     const value = searchParams.get(key) || defaultValue;
 
     const setFilter = useCallback((newValue) => {
-        setSearchParams((prev) => {
+        updateSearchParams((prev) => {
             const next = new URLSearchParams(prev);
             // Reset page when filter changes
             if (pageKey) next.delete(pageKey);
@@ -47,7 +49,7 @@ export const useUrlFilter = (key = 'status', defaultValue = 'all', pageKey = 'pa
             }
             return next;
         }, { replace: true });
-    }, [key, defaultValue, pageKey, setSearchParams]);
+    }, [key, defaultValue, pageKey, updateSearchParams]);
 
     return [value, setFilter];
 };
@@ -64,12 +66,13 @@ export const useUrlSearch = (
     setExternalSearch = undefined
 ) => {
     const [searchParams, setSearchParams] = useSearchParams();
+    const updateSearchParams = setSearchParams;
     const isInitialMount = useRef(true);
 
     const search = searchParams.get(key) || defaultValue;
 
     const setSearch = useCallback((newSearch) => {
-        setSearchParams((prev) => {
+        updateSearchParams((prev) => {
             const next = new URLSearchParams(prev);
             // Reset page when search changes
             if (pageKey) next.delete(pageKey);
@@ -82,7 +85,7 @@ export const useUrlSearch = (
             }
             return next;
         }, { replace: true });
-    }, [key, defaultValue, pageKey, setSearchParams]);
+    }, [key, defaultValue, pageKey, updateSearchParams]);
 
     // 1. Initial mount only: sync existing URL search parameter to external search input
     useEffect(() => {
@@ -119,6 +122,7 @@ export const useTablePagination = (
     defaults = { page: 1, pageSize: 6, ps: 6 }
 ) => {
     const [searchParams, setSearchParams] = useSearchParams();
+    const updateSearchParams = setSearchParams;
 
     const pageKey = keys?.page || 'page';
     const sizeKey = keys?.pageSize || keys?.ps || 'pageSize';
@@ -129,7 +133,7 @@ export const useTablePagination = (
     const pageSize = Number(searchParams.get(sizeKey) || searchParams.get('pageSize') || searchParams.get('ps')) || defaultPageSize;
 
     const setActivePage = useCallback((newPage) => {
-        setSearchParams((prev) => {
+        updateSearchParams((prev) => {
             const next = new URLSearchParams(prev);
             const pageNumber = typeof newPage === 'function' ? newPage(activePage) : newPage;
             if (pageNumber <= 1) {
@@ -139,11 +143,11 @@ export const useTablePagination = (
             }
             return next;
         }, { replace: true });
-    }, [pageKey, activePage, setSearchParams]);
+    }, [pageKey, activePage, updateSearchParams]);
 
     const handlePageSizeChange = useCallback((newSizeValue) => {
         const newSize = Number(newSizeValue);
-        setSearchParams((prev) => {
+        updateSearchParams((prev) => {
             const next = new URLSearchParams(prev);
             // Reset page when page size changes
             next.delete(pageKey);
@@ -157,7 +161,7 @@ export const useTablePagination = (
             }
             return next;
         }, { replace: true });
-    }, [pageKey, sizeKey, defaultPageSize, setSearchParams]);
+    }, [pageKey, sizeKey, defaultPageSize, updateSearchParams]);
 
     return {
         activePage,

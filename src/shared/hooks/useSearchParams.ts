@@ -3,13 +3,21 @@
 import { useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams as useNextSearchParams } from 'next/navigation';
 
-export const useSearchParams = () => {
+type SearchParamsSetter = (
+    nextInit: URLSearchParams | ((previous: URLSearchParams) => URLSearchParams),
+    options?: { replace?: boolean },
+) => void;
+
+export const useSearchParams = (): [URLSearchParams, SearchParamsSetter] => {
     const router = useRouter();
     const pathname = usePathname();
     const currentParams = useNextSearchParams();
     const query = currentParams.toString();
 
-    const setSearchParams = useCallback((nextInit, options = {}) => {
+    const setSearchParams = useCallback((
+        nextInit: URLSearchParams | ((previous: URLSearchParams) => URLSearchParams),
+        options: { replace?: boolean } = {},
+    ) => {
         const previous = new URLSearchParams(query);
         const nextParams = typeof nextInit === 'function'
             ? nextInit(previous)

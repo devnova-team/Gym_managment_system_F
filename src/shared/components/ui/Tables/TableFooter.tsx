@@ -1,5 +1,22 @@
 import { Table } from "@mantine/core";
 import PaginationComp from "@/shared/components/ui/Pagination/index";
+import type { RefObject } from "react";
+
+type TableFooterProps = {
+    activePage?: number;
+    page?: number;
+    setPage?: (page: number) => void;
+    total?: number;
+    totalPages?: number;
+    colSpan?: number;
+    size?: string;
+    totalItems?: number;
+    pageSize?: number;
+    itemName?: string;
+    scrollRef?: RefObject<HTMLElement | null>;
+    targetRef?: RefObject<HTMLElement | null>;
+    disabled?: boolean;
+};
 
 const TableFooter = ({
     activePage,
@@ -14,7 +31,7 @@ const TableFooter = ({
     scrollRef,
     targetRef = null,
     disabled = false
-}) => {
+}: TableFooterProps) => {
     const currentPage = activePage || page || 1;
     const finalTotal = totalPages || total || 1;
 

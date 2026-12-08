@@ -1,5 +1,23 @@
 import { Modal } from "@mantine/core";
 import DynamicForm from "@/shared/components/ui/DynamicForm/DynamicForm";
+import type { ReactElement, ReactNode } from "react";
+
+type DynamicFormModalProps = {
+  opened: boolean;
+  onClose: () => void;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  fields?: any[];
+  validationSchema?: any;
+  onSubmit: (data: any, helpers?: any) => void | Promise<void>;
+  isLoading?: boolean;
+  defaultValues?: Record<string, any>;
+  submitText?: string;
+  submitIcon?: ReactElement;
+  cancelText?: string;
+  size?: string;
+  icon?: ReactNode;
+};
 
 const DynamicFormModal = ({
   opened,
@@ -16,7 +34,7 @@ const DynamicFormModal = ({
   cancelText,
   size = "lg",
   icon,
-}) => {
+}: DynamicFormModalProps) => {
   return (
     <Modal
       opened={opened}

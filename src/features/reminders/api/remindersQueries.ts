@@ -44,11 +44,12 @@ function parseReminderList(data: unknown): ReminderApiItem[] {
         ) {
             throw new ApiResponseEnvelopeError(endpoint, `data reminder ${index} has missing or invalid fields.`);
         }
+        const normalizedReminderNote = typeof reminderNote === 'string' ? reminderNote : null;
         return {
             id,
             title,
             due_date: dueDate,
-            reminder_note: reminderNote,
+            reminder_note: normalizedReminderNote,
             status,
         };
     });

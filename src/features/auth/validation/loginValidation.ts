@@ -1,5 +1,5 @@
-export function checkForm(identifier, password) {
-    const errors = {};
+export function checkForm(identifier: string, password: string): Record<string, string> {
+    const errors: Record<string, string> = {};
     const cleanIdentifier = identifier.trim();
 
     if (cleanIdentifier === '') {

@@ -1,15 +1,48 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useSearchParams } from '@/shared/hooks/useSearchParams';
-import { mockFinancialData } from '@/features/reports/screens/Reports/constants/mockFinancialData';
-import { useTablePagination } from '@/shared/utils/useUrlPagination';
+import { useFinancialSummaryQuery } from '@/features/reports/api/reportsQueries';
+import {
+    isValidFinancialRange,
+    resolveReportPeriod,
+} from '@/features/reports/domain/financialPeriods';
+import {
+    buildFinancialLineItems,
+    calculateProfitMarginPercent,
+    isFinancialPeriodEmpty,
+} from '@/features/reports/domain/financialCalculations';
+import type {
+    FinancialDateRange,
+    ReportPeriodPreset,
+} from '@/features/reports/types';
+
+const VALID_PRESETS: readonly ReportPeriodPreset[] = [
+    'monthly',
+    'quarterly',
+    'halfYearly',
+    'yearly',
+    'custom',
+];
+
+function parsePeriodPreset(value: string | null): ReportPeriodPreset {
+    if (value && (VALID_PRESETS as readonly string[]).includes(value)) {
+        return value as ReportPeriodPreset;
+    }
+    return 'monthly';
+}
 
 export const useFinancialReport = () => {
     const [searchParams, setSearchParams] = useSearchParams();
 
-    // 1. URL Synced Period Selector ('monthly' | 'quarterly' | 'yearly' | 'custom' | 'empty')
-    const selectedPeriod = searchParams.get('period') || 'monthly';
-    const setSelectedPeriod = useCallback((period) => {
-        setSearchParams((prev) => {
+    const selectedPeriod = parsePeriodPreset(searchParams.get('period'));
+    const defaultMonthly = useMemo(() => resolveReportPeriod('monthly'), []);
+
+    const [customRange, setCustomRange] = useState<FinancialDateRange>(() => ({
+        from: defaultMonthly.range.from,
+        to: defaultMonthly.range.to,
+    }));
+
+    const setSelectedPeriod = useCallback((period: ReportPeriodPreset) => {
+        setSearchParams((prev: URLSearchParams) => {
             const next = new URLSearchParams(prev);
             if (period === 'monthly') {
                 next.delete('period');
@@ -20,134 +53,91 @@ export const useFinancialReport = () => {
         }, { replace: true });
     }, [setSearchParams]);
 
-    // 2. Custom Date Range State
-    const [customRange, setCustomRange] = useState({
-        startDate: '2026-09-01',
-        endDate: '2026-10-31'
-    });
+    const applyCustomRange = useCallback((nextRange: FinancialDateRange) => {
+        if (!isValidFinancialRange(nextRange)) return;
+        setCustomRange({ from: nextRange.from, to: nextRange.to });
+        setSelectedPeriod('custom');
+    }, [setSelectedPeriod]);
 
-    // 3. UI States (Loading & Empty Mode Toggle like Feature 3)
-    const [isLoading, setIsLoading] = useState(false);
-    const [isEmptyMode, setIsEmptyMode] = useState(false);
-
-    // 4. Table Pagination for Audit Line Items
-    const {
-        page,
-        setPage,
-        pageSize,
-        handlePageSizeChange
-    } = useTablePagination(
-        { page: 'tablePage', pageSize: 'tablePageSize' },
-        { page: 1, pageSize: 10 }
+    const resolvedPeriod = useMemo(
+        () => resolveReportPeriod(selectedPeriod, customRange),
+        [selectedPeriod, customRange],
     );
 
-    // Toggle Empty State demo mode
-    const toggleEmptyMode = useCallback(() => {
-        setIsLoading(true);
-        setTimeout(() => {
-            setIsEmptyMode((prev) => !prev);
-            setIsLoading(false);
-        }, 300);
-    }, []);
+    const currentQuery = useFinancialSummaryQuery(resolvedPeriod.range);
+    const previousQuery = useFinancialSummaryQuery(resolvedPeriod.previousRange, {
+        enabled: currentQuery.isSuccess,
+    });
 
-    // Active Report Data calculation based on period selection
-    const reportData = useMemo(() => {
-        if (isEmptyMode || selectedPeriod === 'empty') {
-            return mockFinancialData.emptyPeriod;
-        }
+    const summary = currentQuery.data ?? null;
+    const previousSummary = previousQuery.data ?? null;
 
-        switch (selectedPeriod) {
-            case 'quarterly':
-                return mockFinancialData.quarterly;
-            case 'yearly':
-                return mockFinancialData.yearly;
-            case 'custom':
-                return {
-                    ...mockFinancialData.monthly,
-                    periodName: `Custom Range (${customRange.startDate} → ${customRange.endDate})`,
-                    previousPeriodName: 'Preceding Equivalent Range'
-                };
-            case 'monthly':
-            default:
-                return mockFinancialData.monthly;
-        }
-    }, [selectedPeriod, isEmptyMode, customRange]);
+    const isPeriodEmpty = useMemo(
+        () => currentQuery.isSuccess && isFinancialPeriodEmpty(summary),
+        [currentQuery.isSuccess, summary],
+    );
 
-    const isPeriodEmpty = isEmptyMode || selectedPeriod === 'empty' || (reportData.lineItems?.length || 0) === 0;
+    const profitMargin = useMemo(
+        () => calculateProfitMarginPercent(summary),
+        [summary],
+    );
 
-    // Paginated Line Items for the Table
-    const allLineItems = reportData.lineItems || [];
-    const totalLineItems = allLineItems.length;
-    const totalPages = Math.ceil(totalLineItems / pageSize) || 1;
-    const paginatedLineItems = useMemo(() => {
-        const start = (page - 1) * pageSize;
-        return allLineItems.slice(start, start + pageSize);
-    }, [allLineItems, page, pageSize]);
+    const lineItems = useMemo(() => {
+        if (!summary) return [];
+        return buildFinancialLineItems(summary, previousSummary);
+    }, [summary, previousSummary]);
 
-    // Trend Data
-    const trendData = mockFinancialData.trend;
-
-    // Export to CSV with UTF-8 BOM for perfect Excel compatibility in Arabic & English
     const exportToCSV = useCallback(() => {
-        const rows = [
-            ['Gym Management System - Executive Financial Statement'],
-            [`Gym ID: ${mockFinancialData.gym_id}`],
-            [`Period: ${reportData.periodName} (vs ${reportData.previousPeriodName})`],
-            [`Gross Revenue: ${reportData.grossRevenue} EGP (${reportData.grossRevenueChange || 'N/A'})`],
-            [`Operating Expenses: ${reportData.operatingExpenses} EGP (${reportData.operatingExpensesChange || 'N/A'})`],
-            [`Net Profit: ${reportData.netProfit} EGP (${reportData.netProfitChange || 'N/A'})`],
-            [`Profit Margin: ${reportData.profitMargin}%`],
+        if (!summary) return;
+        const rows: string[][] = [
+            ['Gym Management System - Financial Statement'],
+            [`Period: ${resolvedPeriod.label} (${resolvedPeriod.range.from} to ${resolvedPeriod.range.to})`],
+            [`Comparison Period: ${resolvedPeriod.previousLabel} (${resolvedPeriod.previousRange.from} to ${resolvedPeriod.previousRange.to})`],
+            [`Profit Margin: ${profitMargin !== null ? `${profitMargin}%` : 'N/A'}`],
             [''],
-            ['Line Item', 'Category', 'Current Period (EGP)', 'Previous Period (EGP)', 'Variance (EGP)', 'Growth %']
+            ['Line Item', 'Category', 'Current Period (EGP)', 'Previous Period (EGP)', 'Variance (EGP)', 'Change'],
         ];
 
-        allLineItems.forEach((item) => {
+        for (const item of lineItems) {
             rows.push([
-                `"${(item.name || '').replace(/"/g, '""')}"`,
+                `"${item.nameFallback.replace(/"/g, '""')}"`,
                 item.category,
                 item.current,
-                item.previous,
-                item.variance,
-                item.percentChange
+                item.previous ?? 'N/A',
+                item.variance ?? 'N/A',
+                item.percentChange ?? 'N/A',
             ]);
-        });
+        }
 
-        const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + rows.map((e) => e.join(',')).join('\n');
-        const encodedUri = encodeURI(csvContent);
+        const csvContent = `data:text/csv;charset=utf-8,\uFEFF${rows.map((r) => r.join(',')).join('\n')}`;
         const link = document.createElement('a');
-        link.setAttribute('href', encodedUri);
-        link.setAttribute('download', `GMS_Financial_Report_${selectedPeriod}_${new Date().toISOString().split('T')[0]}.csv`);
+        link.setAttribute('href', encodeURI(csvContent));
+        link.setAttribute(
+            'download',
+            `GMS_Financial_Report_${resolvedPeriod.range.from}_to_${resolvedPeriod.range.to}.csv`,
+        );
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-    }, [reportData, selectedPeriod, allLineItems]);
+    }, [summary, resolvedPeriod, profitMargin, lineItems]);
 
     return {
-        // Period & Range
         selectedPeriod,
         setSelectedPeriod,
         customRange,
-        setCustomRange,
-
-        // Report Data & Metrics
-        reportData,
-        trendData,
+        applyCustomRange,
+        resolvedPeriod,
+        summary,
+        previousSummary,
+        profitMargin,
+        lineItems,
         isPeriodEmpty,
-        allLineItems,
-        paginatedLineItems,
-        totalLineItems,
-        totalPages,
-        page,
-        setPage,
-        pageSize,
-        handlePageSizeChange,
-
-        // UI States & Actions
-        isLoading,
-        setIsLoading,
-        isEmptyMode,
-        toggleEmptyMode,
-        exportToCSV
+        isLoading: currentQuery.isLoading,
+        isError: currentQuery.isError,
+        error: currentQuery.error,
+        refetch: currentQuery.refetch,
+        isPreviousLoading: previousQuery.isLoading,
+        exportToCSV,
     };
 };
 

@@ -9,6 +9,7 @@ import type {    StaffMember,
 }
 
 from '../types/staff.types.ts'
+export type { StaffRole, CreateStaffRequest } from '../types/staff.types';
 export const staffKeys = {
     all: queryKeys.staff,
     list: () => [...queryKeys.staff, 'list'] as const,

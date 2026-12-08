@@ -1,35 +1,23 @@
-import React, { useMemo, useRef } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Paper, Table } from '@mantine/core';
-import { RiFileListLine } from 'react-icons/ri';
-import { useTheme } from '@/shared/providers/ThemeContext';
-import {
-    TableHeader,
-    TableBody,
-    TableFooter
-} from '@/shared/components/ui/Tables/index';
-import { getReportsTableHeaders } from '@/features/reports/screens/Reports/constants/reportsTableHeaders';
+import type { MoneyLocale } from '@/shared/utils/money';
+import type { FinancialLineItem } from '@/features/reports/types';
 import ReportRow from '@/features/reports/screens/Reports/table/ReportRow';
 
+type ReportsTableProps = {
+    lineItems: FinancialLineItem[];
+    isPreviousLoading: boolean;
+    isDarkMode: boolean;
+};
+
 const ReportsTable = ({
-    lineItems = [],
-    totalCount = 0,
-    page = 1,
-    setPage,
-    pageSize = 10,
-    totalPages = 1,
-    isDarkMode: isDarkModeProp,
-    scrollRef
-}) => {
+    lineItems,
+    isPreviousLoading,
+    isDarkMode,
+}: ReportsTableProps) => {
     const { t, i18n } = useTranslation();
-    const isRTL = i18n.dir() === 'rtl';
-    const theme = useTheme();
-    const isDarkMode = isDarkModeProp !== undefined ? isDarkModeProp : theme?.isDarkMode;
-
-    const defaultHeaderRef = useRef(null);
-    const targetScrollRef = scrollRef || defaultHeaderRef;
-
-    const headers = useMemo(() => getReportsTableHeaders(t), [t]);
+    const moneyLocale: MoneyLocale = i18n.dir() === 'rtl' ? 'ar' : 'en';
 
     return (
         <Paper
@@ -39,7 +27,7 @@ const ReportsTable = ({
                 backgroundColor: isDarkMode ? '#0e1517' : '#ffffff',
                 borderColor: isDarkMode ? 'rgba(51, 65, 85, 0.8)' : '#e2e8f0',
                 borderRadius: '16px',
-                boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.05)'
+                boxShadow: '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
             }}
             className="w-full bg-white dark:bg-[#0e1517]! border border-slate-200 dark:border-slate-800 shadow-smoothCard overflow-hidden"
         >
@@ -48,41 +36,37 @@ const ReportsTable = ({
                     highlightOnHover
                     verticalSpacing="sm"
                     horizontalSpacing="md"
-                    className="w-full text-xs sm:text-sm whitespace-nowrap min-w-195"
-                    style={{
-                        '--table-hover-color': isDarkMode ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.02)'
-                    }}
+                    className="w-full text-xs sm:text-sm whitespace-nowrap min-w-160"
                 >
-                    <TableHeader ref={targetScrollRef} headers={headers} className="whitespace-nowrap" />
-
-                    <TableBody
-                        data={lineItems}
-                        colSpan={headers.length}
-                        emptyMessage={t('finance.noFinancialData', 'No Financial Records Found')}
-                        emptyDescription={t('finance.noFinancialDataDesc', 'No subscription payments or expenses were found for the selected period.')}
-                        emptyIcon={<RiFileListLine size={36} />}
-                        renderRow={(item) => (
+                    <Table.Thead className="bg-slate-50 dark:bg-[#0c101d]">
+                        <Table.Tr>
+                            <Table.Th className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">
+                                {t('finance.columns.lineItem', 'Line Item')}
+                            </Table.Th>
+                            <Table.Th className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">
+                                {t('finance.columns.current', 'Current Period')}
+                            </Table.Th>
+                            <Table.Th className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">
+                                {t('finance.columns.previous', 'Previous Period')}
+                            </Table.Th>
+                            <Table.Th className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">
+                                {t('finance.columns.variance', 'Variance')}
+                            </Table.Th>
+                            <Table.Th className="text-xs font-bold uppercase text-slate-600 dark:text-slate-400">
+                                {t('finance.columns.change', 'Change %')}
+                            </Table.Th>
+                        </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                        {lineItems.map((item) => (
                             <ReportRow
                                 key={item.id}
                                 item={item}
-                                isRTL={isRTL}
+                                isPreviousLoading={isPreviousLoading}
+                                moneyLocale={moneyLocale}
                             />
-                        )}
-                    />
-
-                    {totalCount > 0 && (
-                        <TableFooter
-                            activePage={page}
-                            page={page}
-                            setPage={setPage}
-                            totalPages={totalPages}
-                            totalItems={totalCount}
-                            pageSize={pageSize}
-                            colSpan={headers.length}
-                            itemName={t('common.records', 'records')}
-                            scrollRef={targetScrollRef}
-                        />
-                    )}
+                        ))}
+                    </Table.Tbody>
                 </Table>
             </div>
         </Paper>
@@ -90,4 +74,3 @@ const ReportsTable = ({
 };
 
 export default ReportsTable;
-export { ReportsTable as FinancialSummaryTable };

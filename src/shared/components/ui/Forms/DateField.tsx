@@ -73,7 +73,7 @@ const DateField = forwardRef(({
     onChange: controlledOnChange,
     onBlur: controlledOnBlur,
     ...rest
-}, ref) => {
+}: any, ref) => {
     const hasAsterisk = withAsterisk !== undefined ? withAsterisk : Boolean(required);
 
     const defaultClassNames = {
@@ -98,7 +98,7 @@ const DateField = forwardRef(({
     const resolvedMinDate = useMemo(() => toDateObject(minDate), [minDate]);
     const resolvedMaxDate = useMemo(() => toDateObject(maxDate), [maxDate]);
 
-    const renderInput = ({ value, onChange, onBlur, fieldRef }) => {
+    const renderInput = ({ value, onChange, onBlur, fieldRef = null }) => {
         const dateValue = toDateObject(value);
 
         const handleChange = (selectedDate) => {
