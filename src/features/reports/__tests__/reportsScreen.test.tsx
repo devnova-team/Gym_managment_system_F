@@ -183,4 +183,45 @@ describe('Reports Screen UI & Edge Cases', () => {
             expect(screen.getAllByText(/400\.00 EGP/).length).toBeGreaterThan(0);
         });
     });
+
+    it('loads and displays a custom range from URL parameters', async () => {
+        mockSearchParams = new URLSearchParams(
+            'period=custom&from=2026-12-01&to=2026-12-31',
+        );
+        let requestedFrom: string | null = null;
+        let requestedTo: string | null = null;
+
+        server.use(
+            http.get('*/api/reports/financial-summary', ({ request }) => {
+                const url = new URL(request.url);
+                requestedFrom = url.searchParams.get('from');
+                requestedTo = url.searchParams.get('to');
+                return HttpResponse.json({
+                    success: true,
+                    message: 'OK',
+                    data: {
+                        subscription_revenue: '900.00',
+                        store_revenue: '200.00',
+                        total_revenue: '1100.00',
+                        total_expenses: '150.00',
+                        net_profit: '950.00',
+                    },
+                });
+            }),
+        );
+
+        renderReports();
+
+        await waitFor(() => {
+            expect(requestedFrom).toBe('2026-12-01');
+            expect(requestedTo).toBe('2026-12-31');
+            expect(screen.getByText('2026-12-01 → 2026-12-31')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+            expect(screen.queryByRole('button', { name: /CSV/i })).not.toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+        expect(await screen.findByText('العربية')).toBeInTheDocument();
+        expect(screen.getByText('English')).toBeInTheDocument();
+    });
 });

@@ -34,7 +34,7 @@ const Reports = () => {
         error,
         refetch,
         isPreviousLoading,
-        exportToCSV,
+        exportToPDF,
     } = useFinancialReport();
 
     if (isLoading) {
@@ -47,7 +47,7 @@ const Reports = () => {
                 <ReportsHeader
                     resolvedPeriod={resolvedPeriod}
                     canExport={Boolean(summary && !isPeriodEmpty)}
-                    onExportCSV={exportToCSV}
+                    onExportPDF={(language) => void exportToPDF(language)}
                     isDarkMode={isDarkMode}
                 />
 

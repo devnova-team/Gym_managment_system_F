@@ -436,6 +436,8 @@
     "previousPeriod": "Previous Period",
     "variance": "Variance",
     "exportReport": "Export Summary (CSV)",
+    "exportPdf": "Download PDF",
+    "pdfLanguage": "PDF Language",
     "noFinancialData": "Not enough data for this period",
     "noFinancialDataDesc": "No subscription payments or expenses were found for the selected period.",
     "formulaLabel": "Profit Formula",

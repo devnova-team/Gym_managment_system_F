@@ -434,6 +434,8 @@
     "previousPeriod": "الفترة السابقة",
     "variance": "الفارق المالي",
     "exportReport": "تصدير التقرير (CSV)",
+    "exportPdf": "تحميل PDF",
+    "pdfLanguage": "لغة ملف PDF",
     "noFinancialData": "لا توجد بيانات كافية لهذه الفترة",
     "noFinancialDataDesc": "لم يتم العثور على أي اشتراكات أو مبيعات أو مصروفات مسجلة خلال الفترة المحددة.",
     "formulaLabel": "معادلة صافي الربح",

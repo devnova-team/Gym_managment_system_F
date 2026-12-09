@@ -21,9 +21,9 @@ src/features/reports/
 │   └── Reports/
 │       ├── index.tsx                     # Orchestrator screen (loading, error, empty, content states)
 │       ├── hooks/
-│       │   └── useFinancialReport.ts     # URL-synced period state + query wiring + CSV export
+│       │   └── useFinancialReport.ts     # URL-synced period state + query wiring + Arabic/English PDF export
 │       ├── components/
-│       │   ├── ReportsHeader.tsx         # Title, period badge, CSV export button (removes mock empty toggle)
+│       │   ├── ReportsHeader.tsx         # Title, period badge, PDF language menu
 │       │   ├── PeriodSelector.tsx        # Monthly / Quarterly / Half-Yearly / Yearly / Custom + historical picker
 │       │   ├── FinancialKPICards.tsx     # Text-first KPI summary cards (Total Revenue, Expenses, Net Profit, etc.)
 │       │   ├── FinancialInsights.tsx     # Data-backed textual insights (revenue mix, net profit status, top expense)
@@ -56,7 +56,8 @@ src/features/reports/
 | `api/reportsQueries.ts` | Owns `reportKeys`, `financialSummaryQueryOptions`, and `useFinancialSummaryQuery`. Validates API envelope via `unwrapApiEnvelope` & `decimalStringToMinorUnits`. | Depends only on `httpClient`, `queryKeys`, `money.ts`, `date.ts`, `responseEnvelope.ts`. |
 | `domain/financialPeriods.ts` | Pure functions mapping `(preset, anchorDate)` → `{ from, to, label, previousRange, monthKey }`. Handles leap years, Cairo timezone, and half-year/quarter bounds. | Depends only on `src/shared/utils/date.ts`. Zero React/TanStack imports. |
 | `domain/financialCalculations.ts` | Pure functions using `BigInt` minor units to compute revenue stream shares (Subscription % vs Store %), expense-to-revenue ratio, and optional cache-only period-over-period deltas. | Depends only on `src/shared/utils/money.ts`. Zero `any`, zero floating-point money math. |
-| `hooks/useFinancialReport.ts` | Manages URL-synced period selection, invokes `useFinancialSummaryQuery`, reads optional cached previous period / `useMonthlySummaryQuery` (if approved), and builds CSV export. | Connects `domain/*` and `api/*` to `screens/Reports/index.tsx`. |
+| `hooks/useFinancialReport.ts` | Manages URL-synced period selection, invokes `useFinancialSummaryQuery`, reads the optional cached previous period, and builds Arabic or English PDF output from the loaded summary. | Connects `domain/*`, `api/*`, `jspdf`, and `html2canvas` to `screens/Reports/index.tsx`. |
+| `components/ReportsHeader.tsx` | Displays the resolved period and an owner export menu. The menu offers `العربية` and `English`; CSV export is removed. | Receives typed period/export props and uses Mantine `Menu`. |
 | `screens/Reports/components/*` | Pure presentational components receiving typed props. No direct `apiRequest` or `useQuery` calls inside UI components. | Reusable, easily testable in isolation. |
 
 ---
@@ -67,6 +68,9 @@ src/features/reports/
   - `date.ts`: `todayInCairo`, `currentMonthInCairo`, `firstDayOfMonth`, `lastDayOfMonth`, `daysInMonth`, `isRealCalendarDate`, `isValidMonth`.
   - `money.ts`: `decimalStringToMinorUnits`, `minorUnitsToDecimal`, `formatEgpMoney`.
   - `apiErrors.ts`: `getApiErrorMessage` for actionable error banners.
+- **PDF export dependencies:**
+  - `jspdf`: generates the downloaded PDF document.
+  - `html2canvas`: renders a standalone language-specific HTML report template for consistent Arabic/English layout.
 - **Reused from `src/features/expenses/api/expensesQueries.ts`:**
   - `monthlySummaryQueryOptions(month, { enabled })` for calendar-month expense category breakdowns.
 - **Reused from `src/shared/components/ui/`:**

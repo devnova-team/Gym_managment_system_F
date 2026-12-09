@@ -1,20 +1,20 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, Group, Stack, Title, Text, Button, Badge } from '@mantine/core';
-import { FiDownload, FiCalendar } from 'react-icons/fi';
+import { Card, Group, Stack, Title, Text, Button, Badge, Menu } from '@mantine/core';
+import { FiCalendar, FiFileText } from 'react-icons/fi';
 import type { ResolvedReportPeriod } from '@/features/reports/types';
 
 type ReportsHeaderProps = {
     resolvedPeriod: ResolvedReportPeriod;
     canExport: boolean;
-    onExportCSV: () => void;
+    onExportPDF: (language: 'ar' | 'en') => void;
     isDarkMode: boolean;
 };
 
 const ReportsHeader = ({
     resolvedPeriod,
     canExport,
-    onExportCSV,
+    onExportPDF,
     isDarkMode,
 }: ReportsHeaderProps) => {
     const { t } = useTranslation();
@@ -63,23 +63,43 @@ const ReportsHeader = ({
                     </Text>
                 </Stack>
 
-                <div className="w-full md:w-auto flex items-center justify-end">
-                    <Button
-                        variant="default"
-                        size="sm"
-                        radius="md"
-                        disabled={!canExport}
-                        leftSection={<FiDownload size={16} />}
-                        onClick={onExportCSV}
-                        style={{
-                            backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9',
-                            color: isDarkMode ? '#f8fafc' : '#334155',
-                            borderColor: isDarkMode ? '#334155' : '#e2e8f0',
-                        }}
-                        className="font-semibold transition-all hover:opacity-90"
-                    >
-                        {t('finance.exportCsv', 'Export CSV')}
-                    </Button>
+                <div className="w-full md:w-auto flex items-center justify-end gap-2">
+                    <Menu shadow="md" width={190} position="bottom-end">
+                        <Menu.Target>
+                            <Button
+                                variant="default"
+                                size="sm"
+                                radius="md"
+                                disabled={!canExport}
+                                leftSection={<FiFileText size={16} />}
+                                style={{
+                                    backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9',
+                                    color: isDarkMode ? '#f8fafc' : '#334155',
+                                    borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+                                }}
+                                className="font-semibold transition-all hover:opacity-90"
+                            >
+                                {t('finance.exportPdf', 'Download PDF')}
+                            </Button>
+                        </Menu.Target>
+                        <Menu.Dropdown className="dark:bg-[#0e1517]! dark:border-slate-800!">
+                            <Menu.Label className="dark:text-slate-400!">
+                                {t('finance.pdfLanguage', 'PDF Language')}
+                            </Menu.Label>
+                            <Menu.Item
+                                onClick={() => onExportPDF('ar')}
+                                className="dark:text-slate-200!"
+                            >
+                                العربية
+                            </Menu.Item>
+                            <Menu.Item
+                                onClick={() => onExportPDF('en')}
+                                className="dark:text-slate-200!"
+                            >
+                                English
+                            </Menu.Item>
+                        </Menu.Dropdown>
+                    </Menu>
                 </div>
             </Group>
         </Card>

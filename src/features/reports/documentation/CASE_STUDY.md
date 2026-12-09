@@ -7,6 +7,8 @@ The **Financial Reports** feature (`src/features/reports`) provides gym **Owners
 ### Core Objectives
 - Present **Subscription Revenue**, **Store Sales Revenue**, **Total Revenue**, **Total Operating Expenses**, and **Net Profit** using the Backend as the Single Source of Truth.
 - Support standard reporting periods (**Monthly**, **Quarterly**, **Half-Yearly**, **Yearly**, **Custom Range**) and historical period selection.
+- Preserve Custom Range dates (`period=custom&from=YYYY-MM-DD&to=YYYY-MM-DD`) in the URL so a report can be refreshed or shared.
+- Export the current financial statement as a language-specific PDF (Arabic or English), with no CSV export in the Reports feature.
 - Replace decorative charts (`FinancialTrendChart`, `RevenueStreamsChart`, `ExpensesBreakdownChart`) and mock data (`mockFinancialData.ts`) with clear KPI cards, structured financial summary tables, ranked expense category breakdowns (when supported by backend contracts), and strictly data-backed contextual insights.
 - Enforce **Owner-only** access in both UI (`RoleGuard`) and BFF (`requireRole(['owner'])`).
 
@@ -74,7 +76,18 @@ The **Financial Reports** feature (`src/features/reports`) provides gym **Owners
    - An empty reporting period returns `"0.00"` for all monetary fields (not a 404 or null).
 5. **Timezone Handling:**
    - All period presets (`This Month`, `Last Month`, `Current Quarter`, etc.) must compute `from`/`to` boundaries using `Africa/Cairo` (`src/shared/utils/date.ts`).
-6. **Gaps / Items Requiring Owner Decision:**
+6. **Custom Range URL Contract:**
+   - A custom range is valid only when both dates are real `YYYY-MM-DD` calendar dates and `from <= to`.
+   - Applying a valid range writes `period=custom`, `from`, and `to` to the Reports URL.
+   - Presets remove `from` and `to` so preset periods remain independent from the previous custom selection.
+   - Invalid or incomplete URL values fall back to the default Cairo month; they are never forwarded to the financial-summary endpoint.
+7. **PDF Export Rules:**
+   - The user chooses Arabic or English from the `Download PDF` menu.
+   - PDF content is based only on the already-loaded, validated financial summary and its cached previous-period comparison.
+   - Arabic exports use RTL layout and Arabic money formatting; English exports use LTR layout.
+   - Export does not call `/api/reports/financial-summary` again and does not change query-cache data.
+   - CSV export is intentionally not part of the Reports feature contract.
+8. **Gaps / Items Requiring Owner Decision:**
    - **Period Comparison (`vs previous period`):** Not returned by `/reports/financial-summary`. Either read **cache-only** if the previous period is already cached, or fetch it on demand (1 extra request per uncached period).
    - **Expense Category Breakdown:** `/expenses/monthly-summary` only supports `YYYY-MM`. Available natively for Monthly periods; for Quarterly/Half-Yearly/Yearly/Custom, either omit or show only if all constituent months are already cached.
    - **Profit Margin %:** Not returned by backend; can be safely derived from `net_profit` and `total_revenue` minor units when `total_revenue > 0`, or omitted.
@@ -86,6 +99,9 @@ The **Financial Reports** feature (`src/features/reports`) provides gym **Owners
 ```
 User selects Period (Monthly / Quarterly / Half-Yearly / Yearly / Custom)
   │
+  ├──► Custom range is confirmed
+  │       └──► URL stores period=custom&from&to
+  │
   ▼
 Pure Period Resolver (Cairo TZ) ──► { from, to, month? }
   │
@@ -96,6 +112,11 @@ Pure Period Resolver (Cairo TZ) ──► { from, to, month? }
   └──► (Monthly only, if approved) useMonthlySummaryQuery(month)
           ├── Cache HIT (Expenses page) ──► Instant render (0 requests)
           └── Cache MISS ──► GET /api/expenses/monthly-summary?month
+
+User chooses PDF language (Arabic / English)
+  │
+  ▼
+Use cached current/previous summary ──► Render RTL/LTR export template ──► Download PDF
 ```
 
 ---
@@ -107,3 +128,5 @@ Pure Period Resolver (Cairo TZ) ──► { from, to, month? }
 - **Risk 1 — Custom Range Abuse / Rapid Clicking:** Selecting custom dates without an explicit "Apply" button or debouncing could trigger unnecessary requests on intermediate date picks. Mitigation: Require valid `from <= to` and apply on explicit range confirmation (or complete range selection).
 - **Risk 2 — Floating-Point Drift in Derived Ratios:** If Profit Margin or Percentage Shares are calculated using `Number()`, precision issues can occur on edge values. Mitigation: Use `BigInt` minor units from `money.ts` for all arithmetic.
 - **Risk 3 — `expenses/monthly-summary` Fan-out:** Never loop over 3–12 months to fetch uncached `monthly-summary` entries for Quarterly/Yearly views.
+- **Risk 4 — PDF Rendering & Arabic Text:** Browser canvas rendering can produce layout issues if fonts or RTL styles are incomplete. Mitigation: render a standalone fixed-width RTL/LTR template and format money through `formatEgpMoney` before downloading.
+- **Risk 5 — PDF Export State:** Export remains disabled until a non-empty summary is available, preventing empty or stale downloads.
