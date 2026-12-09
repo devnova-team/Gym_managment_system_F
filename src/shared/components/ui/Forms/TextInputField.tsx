@@ -1,5 +1,33 @@
 import { Textarea, TextInput } from "@mantine/core";
 import { Controller } from "react-hook-form";
+import type { ReactNode } from "react";
+
+type TextInputFieldProps = {
+    control?: any;
+    name?: string;
+    label?: ReactNode;
+    placeholder?: string;
+    description?: ReactNode;
+    error?: ReactNode;
+    required?: boolean;
+    withAsterisk?: boolean;
+    disabled?: boolean;
+    readOnly?: boolean;
+    type?: string;
+    leftSection?: ReactNode;
+    rightSection?: ReactNode;
+    classNames?: Record<string, string>;
+    className?: string;
+    containerClassName?: string;
+    defaultValue?: any;
+    textarea?: boolean;
+    autosize?: boolean;
+    minRows?: number;
+    maxRows?: number;
+    size?: string;
+    radius?: string;
+    [key: string]: any;
+};
 
 const TextInputField = ({
     control,
@@ -26,7 +54,7 @@ const TextInputField = ({
     size = "sm",
     radius = "md",
     ...rest
-}) => {
+}: TextInputFieldProps) => {
     const hasAsterisk = withAsterisk !== undefined ? withAsterisk : Boolean(required);
     const isTextarea = textarea || type === "textarea";
 

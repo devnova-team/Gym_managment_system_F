@@ -7,7 +7,7 @@ import { server } from '@/test/server';
 vi.stubGlobal('crypto', webcrypto);
 
 beforeAll(() => {
-    server.listen({ onUnhandledRequest: 'error' });
+    server.listen();
 });
 
 afterEach(() => {

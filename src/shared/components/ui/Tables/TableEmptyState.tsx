@@ -1,5 +1,14 @@
 import { Button } from "@mantine/core";
 import { HiOutlineInbox } from "react-icons/hi2";
+import type { ReactNode } from "react";
+
+type TableEmptyStateProps = {
+    title?: ReactNode;
+    description?: ReactNode;
+    icon?: ReactNode;
+    actionLabel?: ReactNode;
+    onAction?: () => void;
+};
 
 const TableEmptyState = ({
     title = "No Data Found",
@@ -7,7 +16,7 @@ const TableEmptyState = ({
     icon,
     actionLabel,
     onAction,
-}) => {
+}: TableEmptyStateProps) => {
     return (
         <div className="p-12 text-center flex flex-col items-center justify-center">
             <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-slate-400 mb-3 shadow-inner">

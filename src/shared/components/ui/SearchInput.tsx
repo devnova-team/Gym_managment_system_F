@@ -1,5 +1,18 @@
 import { Input } from "@mantine/core";
 import { HiMagnifyingGlass, HiXMark } from "react-icons/hi2";
+import type { ChangeEvent, ReactNode } from "react";
+
+type SearchInputProps = {
+    id?: string;
+    name?: string;
+    placeholder?: string;
+    clearLabel?: string;
+    value?: string;
+    onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+    onClear?: () => void;
+    className?: string;
+    [key: string]: any;
+};
 
 const SearchInput = ({
     id,
@@ -11,7 +24,7 @@ const SearchInput = ({
     className,
     clearLabel,
     ...rest
-}) => {
+}: SearchInputProps): ReactNode => {
     return (
         <Input
             id={id || rest.id || name}

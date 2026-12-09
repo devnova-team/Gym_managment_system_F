@@ -1,5 +1,28 @@
 import { Select } from "@mantine/core";
 import { Controller } from "react-hook-form";
+import type { ReactNode } from "react";
+
+type SelectFieldProps = {
+  control?: any;
+  name?: string;
+  label?: ReactNode;
+  placeholder?: string;
+  description?: ReactNode;
+  data?: any[];
+  error?: ReactNode;
+  required?: boolean;
+  withAsterisk?: boolean;
+  disabled?: boolean;
+  leftSection?: ReactNode;
+  classNames?: Record<string, string>;
+  className?: string;
+  containerClassName?: string;
+  size?: string;
+  radius?: string;
+  value?: string | number | null;
+  onChange?: (value: string | null) => void;
+  [key: string]: any;
+};
 
 const SelectField = ({
   control,
@@ -21,7 +44,7 @@ const SelectField = ({
   value,
   onChange,
   ...rest
-}) => {
+}: SelectFieldProps) => {
   const hasAsterisk =
     withAsterisk !== undefined ? withAsterisk : Boolean(required);
   const defaultClassNames = {

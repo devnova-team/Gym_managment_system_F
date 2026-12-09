@@ -1,7 +1,7 @@
 const DB_NAME = 'gym_management_system';
 const STORE_NAME = 'offlineAttendance';
 
-let dbPromise = null;
+let dbPromise: Promise<IDBDatabase> | null = null;
 let syncInProgress = false;
 
 const makeIdLocal = () => {
@@ -21,7 +21,7 @@ const openDatabase = () => {
     const request = indexedDB.open(DB_NAME, 1);
 
     request.onupgradeneeded = (event) => {
-      const db = event.target.result;
+      const db = (event.target as IDBOpenDBRequest).result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         const store = db.createObjectStore(STORE_NAME, { keyPath: 'id_local' });
         store.createIndex('status', 'status', { unique: false });
@@ -36,12 +36,14 @@ const openDatabase = () => {
   return dbPromise;
 };
 
-const getStore = async (mode = 'readonly') => {
+const getStore = async (mode: IDBTransactionMode = 'readonly') => {
   const db = await openDatabase();
   return db.transaction(STORE_NAME, mode).objectStore(STORE_NAME);
 };
 
-const normalizeRecord = (attendanceRecord = {}) => {
+type OfflineAttendanceRecord = Record<string, any>;
+
+const normalizeRecord = (attendanceRecord: OfflineAttendanceRecord = {}): OfflineAttendanceRecord => {
   const checkInTime = attendanceRecord.check_in_time || attendanceRecord.checkInTime || new Date().toISOString();
   const createdAt = attendanceRecord.created_at || attendanceRecord.createdAt || new Date().toISOString();
 
@@ -60,19 +62,21 @@ const normalizeRecord = (attendanceRecord = {}) => {
 export const getOfflineQueue = async () => {
   try {
     const store = await getStore('readonly');
-    const records = await new Promise((resolve, reject) => {
+    const records = await new Promise<OfflineAttendanceRecord[]>((resolve, reject) => {
       const request = store.getAll();
-      request.onsuccess = () => resolve(request.result || []);
+      request.onsuccess = () => resolve((request.result as OfflineAttendanceRecord[]) || []);
       request.onerror = () => reject(request.error || new Error('Unable to read offline queue.'));
     });
 
-    return [...records].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+    return [...records].sort((a, b) =>
+      new Date(String(a.created_at || 0)).getTime() - new Date(String(b.created_at || 0)).getTime()
+    );
   } catch {
     return [];
   }
 };
 
-export const queueAttendance = async (attendanceRecord) => {
+export const queueAttendance = async (attendanceRecord: OfflineAttendanceRecord) => {
   const record = normalizeRecord(attendanceRecord);
 
   const store = await getStore('readwrite');
@@ -116,11 +120,11 @@ export const removeOfflineItem = async (localId) => {
   return removeSyncedAttendance(localId);
 };
 
-export const updateOfflineAttendance = async (idLocal, updates) => {
+export const updateOfflineAttendance = async (idLocal: string, updates: OfflineAttendanceRecord) => {
   if (!idLocal) return null;
 
   const store = await getStore('readwrite');
-  const existingRecord = await new Promise((resolve, reject) => {
+  const existingRecord = await new Promise<OfflineAttendanceRecord | null>((resolve, reject) => {
     const request = store.get(idLocal);
     request.onsuccess = () => resolve(request.result || null);
     request.onerror = () => reject(request.error || new Error('Unable to find offline attendance.'));

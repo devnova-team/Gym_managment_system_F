@@ -1,4 +1,4 @@
-export const formatCurrency = (amount, currency = 'EGP', locale = 'en-US') => {
+export const formatCurrency = (amount, currency = 'EGP', locale: string | boolean = 'en-US') => {
   const numericAmount = Number(amount) || 0;
   const isArabic = Boolean(
     (typeof locale === 'string' && locale.toLowerCase().startsWith('ar')) ||
@@ -62,7 +62,7 @@ export const formatNumberByLocale = (val, isRTL = false) => {
 /**
  * Formats a time range (e.g. '06:00 PM - 09:00 PM') into localized start and end parts
  */
-export const formatTimeRange = (rawHours, isRTL = false, markers = {}) => {
+export const formatTimeRange = (rawHours, isRTL = false, markers: { am?: string; pm?: string } = {}) => {
   if (!rawHours) return { start: '-', end: '-', formatted: '-' };
   const parts = String(rawHours).split(/[-–]/).map((s) => s.trim());
   if (parts.length < 2) return { start: rawHours, end: '', formatted: rawHours };

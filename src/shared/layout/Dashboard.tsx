@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useContext, useRef, useCallback } from "react";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMediaQuery } from "@mantine/hooks";
 import { useTranslation } from "react-i18next";
@@ -18,7 +18,13 @@ import DashboardFooter from "@/shared/components/ui/DashboardFooter";
 import { AuthContext } from "@/features/auth/context/AuthProvider";
 import DashboardFeatureRoutes from "@/features/dashboard/screens/DashboardFeatureRoutes";
 
-const TAB_VALUES_TEMPLATE = [
+const TAB_VALUES_TEMPLATE: Array<{
+  id: number;
+  value: string;
+  icon: ReactNode;
+  labelKey: string;
+  ownerOnly?: boolean;
+}> = [
   {
     id: 1,
     value: "overview",

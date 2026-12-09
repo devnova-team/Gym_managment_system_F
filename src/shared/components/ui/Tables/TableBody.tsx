@@ -1,5 +1,17 @@
 import { Table } from "@mantine/core";
 import TableEmptyState from "@/shared/components/ui/Tables/TableEmptyState";
+import type { ReactNode } from "react";
+
+type TableBodyProps = {
+    data?: unknown[];
+    renderRow: (item: any, index: number) => ReactNode;
+    colSpan?: number;
+    emptyMessage?: string;
+    emptyDescription?: string;
+    emptyIcon?: ReactNode;
+    emptyActionLabel?: string;
+    onEmptyAction?: () => void;
+};
 
 const TableBody = ({
     data = [],
@@ -10,7 +22,7 @@ const TableBody = ({
     emptyIcon,
     emptyActionLabel,
     onEmptyAction,
-}) => {
+}: TableBodyProps) => {
     return (
         <Table.Tbody className="divide-y divide-slate-100 dark:divide-white/5">
             {data && data.length > 0 ? (

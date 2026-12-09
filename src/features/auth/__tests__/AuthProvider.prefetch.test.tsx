@@ -14,7 +14,7 @@ const createWrapper = (
 ) => ({ children }: { children: ReactNode }) => createElement(
     QueryClientProvider,
     { client: queryClient },
-    createElement(AuthProvider, { onAuthenticated }, children),
+    createElement(AuthProvider, { onAuthenticated, children }),
 );
 
 describe('AuthProvider authenticated callback', () => {
