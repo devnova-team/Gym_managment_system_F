@@ -21,6 +21,8 @@ PUT /api/message-templates/{id}
 Acceptance Criteria:Members appear in the correct category.   Counts in tabs match data.   Correct message links to the correct category.   WhatsApp link contains the phone number and properly encoded text.   Feature 4 - Main DashboardResponsible: MoamenRequirements:Quick stat cards.   Total members.   Active, expiring, and expired subscriptions.   Count of today's present members.   Counters for the four classifications.   Charts suitable for data.   Filters by status and period.   Responsive UI with RTL support.   Loading, Error, Empty states handling.   API Endpoints:PlaintextGET /api/dashboard/stats
 Acceptance Criteria:Dashboard numbers come from actual data.   Filters update results correctly.   No errors appear when data is missing.   Dashboard works on primary screen sizes.   Feature 5 - Staff & ShiftsResponsible: MohamedRequirements:Manage staff and trainers.   Roles: owner, receptionist, trainer.   Create, edit, and delete shifts.   Shift calendar.   Staff attendance separate from members.   Save check_in_time and check_out_time.   API Endpoints:PlaintextGET /api/staff
 POST /api/staff
+PUT /api/staff/{id}
+DELETE /api/staff/{id}
 GET /api/shifts
 POST /api/shifts
 POST /api/staff/attendance

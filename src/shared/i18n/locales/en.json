@@ -493,19 +493,25 @@
     "title": "Staff Management",
     "addStaff": "Add Staff Member",
     "addStaffTitle": "Add a Staff Member",
+    "editStaffTitle": "Edit Staff Member",
     "role": "Role",
     "owner": "Owner",
     "receptionist": "Receptionist",
     "trainer": "Trainer",
     "coach": "Coach",
     "createSuccess": "Staff member created successfully.",
+    "updateSuccess": "Staff member updated successfully.",
+    "deleteSuccess": "Staff member deleted successfully.",
+    "deleteTitle": "Delete staff member?",
+    "deleteDesc": "Are you sure you want to delete \"{{name}}\"?",
     "loadError": "Failed to load staff. Please try again.",
     "retry": "Retry",
     "empty": "No staff members found.",
     "fields": {
       "name": "Name",
       "phone": "Phone",
-      "password": "Password"
+      "password": "Password",
+      "passwordOptional": "Leave blank to keep the current password"
     },
     "columns": {
       "name": "Name",
@@ -520,18 +526,70 @@
   "equipment": {
     "title": "Equipment & Maintenance",
     "addEquipment": "Add Machine/Equipment",
+    "create": "Add Equipment",
+    "createTitle": "Add Equipment",
+    "editTitle": "Edit Equipment",
     "purchaseDate": "Purchase Date",
     "lastMaintenance": "Last Service Date",
     "nextDue": "Next Due Date",
-    "maintenanceDue": "Maintenance Required"
+    "maintenanceDue": "Maintenance Required",
+    "searchPlaceholder": "Search equipment by name",
+    "loadError": "Could not load equipment.",
+    "retry": "Retry",
+    "empty": "No equipment has been added yet.",
+    "noResults": "No equipment matches your search and filter.",
+    "createSuccess": "Equipment added successfully.",
+    "updateSuccess": "Equipment updated successfully.",
+    "deleteSuccess": "Equipment deleted successfully.",
+    "deleteConfirmTitle": "Delete Equipment",
+    "deleteConfirmMessage": "Are you sure you want to delete",
+    "columns": {
+      "name": "Equipment",
+      "status": "Maintenance Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "overdue": "Overdue",
+      "due_soon": "Due Soon",
+      "ok": "OK",
+      "none": "No Due Date"
+    },
+    "filters": {
+      "all": "All Statuses",
+      "status": "Maintenance Status"
+    },
+    "errors": {
+      "nameRequired": "Equipment name is required.",
+      "nextAfterLast": "The next maintenance date must be on or after the last maintenance date.",
+      "noChanges": "Change at least one field before saving."
+    }
   },
   "reminders": {
     "title": "Administrative Reminders",
+    "subtitle": "Create and review gym administrative tasks.",
     "addReminder": "Create Reminder",
+    "createTitle": "Create Reminder",
+    "create": "Create",
+    "createSuccess": "Reminder created successfully.",
     "dueDate": "Due Date",
     "note": "Reminder Details",
+    "statusLabel": "Status",
+    "emptyTitle": "No reminders yet",
+    "emptyDesc": "Create the first reminder to start tracking administrative tasks.",
+    "loadError": "Could not load reminders.",
+    "fields": {
+      "title": "Title"
+    },
+    "status": {
+      "due": "Due",
+      "upcoming": "Upcoming"
+    },
     "errors": {
-      "statusInvalid": "Select a valid reminder status."
+      "statusInvalid": "Select a valid reminder status.",
+      "titleRequired": "Reminder title is required.",
+      "dueDateRequired": "Due date is required.",
+      "dueDateInvalid": "Enter a valid due date.",
+      "noteInvalid": "Reminder details must be text."
     }
   },
   "subscriptions": {

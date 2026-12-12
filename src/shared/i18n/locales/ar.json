@@ -491,19 +491,25 @@
     "title": "إدارة الموظفين",
     "addStaff": "إضافة موظف",
     "addStaffTitle": "إضافة موظف جديد",
+    "editStaffTitle": "تعديل بيانات الموظف",
     "role": "الدور والوظيفة",
     "owner": "المالك (Owner)",
     "receptionist": "موظف استقبال (Receptionist)",
     "trainer": "مدرب (Trainer)",
     "coach": "مدرب",
     "createSuccess": "تم إنشاء الموظف بنجاح.",
+    "updateSuccess": "تم تعديل بيانات الموظف بنجاح.",
+    "deleteSuccess": "تم حذف الموظف بنجاح.",
+    "deleteTitle": "حذف الموظف؟",
+    "deleteDesc": "هل أنت متأكد من حذف \"{{name}}\"؟",
     "loadError": "تعذر تحميل الموظفين. حاول مرة أخرى.",
     "retry": "إعادة المحاولة",
     "empty": "لا يوجد موظفون لعرضهم.",
     "fields": {
       "name": "الاسم",
       "phone": "رقم الهاتف",
-      "password": "كلمة المرور"
+      "password": "كلمة المرور",
+      "passwordOptional": "اتركه فارغًا للإبقاء على كلمة المرور الحالية"
     },
     "columns": {
       "name": "الاسم",
@@ -518,18 +524,70 @@
   "equipment": {
     "title": "سجل الأجهزة والصيانة",
     "addEquipment": "إضافة جهاز / معدة",
+    "create": "إضافة معدة",
+    "createTitle": "إضافة معدة",
+    "editTitle": "تعديل المعدة",
     "purchaseDate": "تاريخ الشراء",
     "lastMaintenance": "تاريخ آخر صيانة",
     "nextDue": "موعد الصيانة القادمة",
-    "maintenanceDue": "تتطلب صيانة عاجلة"
+    "maintenanceDue": "تتطلب صيانة عاجلة",
+    "searchPlaceholder": "ابحث عن المعدة بالاسم",
+    "loadError": "تعذر تحميل الأجهزة.",
+    "retry": "إعادة المحاولة",
+    "empty": "لم تتم إضافة أي أجهزة بعد.",
+    "noResults": "لا توجد أجهزة تطابق البحث والتصفية.",
+    "createSuccess": "تمت إضافة المعدة بنجاح.",
+    "updateSuccess": "تم تحديث المعدة بنجاح.",
+    "deleteSuccess": "تم حذف المعدة بنجاح.",
+    "deleteConfirmTitle": "حذف المعدة",
+    "deleteConfirmMessage": "هل أنت متأكد من حذف",
+    "columns": {
+      "name": "المعدة",
+      "status": "حالة الصيانة",
+      "actions": "الإجراءات"
+    },
+    "status": {
+      "overdue": "متأخرة",
+      "due_soon": "مستحقة قريبًا",
+      "ok": "سليمة",
+      "none": "لا يوجد موعد"
+    },
+    "filters": {
+      "all": "كل الحالات",
+      "status": "حالة الصيانة"
+    },
+    "errors": {
+      "nameRequired": "اسم المعدة مطلوب.",
+      "nextAfterLast": "يجب أن يكون موعد الصيانة القادم في تاريخ يساوي آخر صيانة أو يليه.",
+      "noChanges": "غيّر حقلًا واحدًا على الأقل قبل الحفظ."
+    }
   },
   "reminders": {
     "title": "التذكيرات الإدارية",
+    "subtitle": "إنشاء ومراجعة مهام الإدارة الخاصة بالجم.",
     "addReminder": "إنشاء تذكير",
+    "createTitle": "إنشاء تذكير",
+    "create": "إنشاء",
+    "createSuccess": "تم إنشاء التذكير بنجاح.",
     "dueDate": "تاريخ الاستحقاق",
     "note": "تفاصيل التذكير",
+    "statusLabel": "الحالة",
+    "emptyTitle": "لا توجد تذكيرات بعد",
+    "emptyDesc": "أنشئ أول تذكير لبدء متابعة المهام الإدارية.",
+    "loadError": "تعذر تحميل التذكيرات.",
+    "fields": {
+      "title": "العنوان"
+    },
+    "status": {
+      "due": "مستحق",
+      "upcoming": "قادم"
+    },
     "errors": {
-      "statusInvalid": "اختر حالة تذكير صالحة."
+      "statusInvalid": "اختر حالة تذكير صالحة.",
+      "titleRequired": "عنوان التذكير مطلوب.",
+      "dueDateRequired": "تاريخ الاستحقاق مطلوب.",
+      "dueDateInvalid": "أدخل تاريخ استحقاق صالحًا.",
+      "noteInvalid": "يجب أن تكون تفاصيل التذكير نصًا."
     }
   },
   "subscriptions": {
