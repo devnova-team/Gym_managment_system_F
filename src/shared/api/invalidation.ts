@@ -11,6 +11,7 @@ const MESSAGE_TEMPLATES_KEY = [...queryKeys.communication, 'templates'] as const
 const EXPENSE_LIST_KEY = [...queryKeys.expenses, 'list'] as const;
 const EXPENSE_SUMMARY_KEY = [...queryKeys.expenses, 'monthly-summary'] as const;
 const STORE_PRODUCTS_KEY = [...queryKeys.store, 'products'] as const;
+const EQUIPMENT_KEY = [...queryKeys.equipment] as const;
 
 const STATS_EVENT_COALESCE_MS = 3000;
 const statsRefetchTimers = new WeakMap<QueryClient, ReturnType<typeof setTimeout>>();
@@ -174,11 +175,16 @@ export const reminderChanged = (queryClient: QueryClient) => Promise.all([
     }),
 ]);
 
-export const templateChanged = (queryClient: QueryClient) =>
+export const templateChanged = (queryClient: QueryClient) => Promise.all([
     queryClient.invalidateQueries({
         ...exactQueryKey(MESSAGE_TEMPLATES_KEY),
         refetchType: 'active',
-    });
+    }),
+    queryClient.invalidateQueries({
+        queryKey: SEGMENTED_MEMBERS_KEY,
+        refetchType: 'active',
+    }),
+]);
 
 export const expenseChanged = async (
     queryClient: QueryClient,
@@ -215,3 +221,6 @@ export const saleChanged = async (
 
 export const storeProductChanged = (queryClient: QueryClient) =>
     queryClient.invalidateQueries({ queryKey: STORE_PRODUCTS_KEY });
+
+export const equipmentChanged = (queryClient: QueryClient) =>
+    queryClient.invalidateQueries({ queryKey: EQUIPMENT_KEY });

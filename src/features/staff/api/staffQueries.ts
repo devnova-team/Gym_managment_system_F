@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
-import type {    StaffMember,
-    StaffRole,
+import type {
     CreateStaffRequest,
+    UpdateStaffRequest,
     StaffListResponse,
     CreateStaffResponse,
-}
-
-from '../types/staff.types.ts'
-export type { StaffRole, CreateStaffRequest } from '../types/staff.types';
+    UpdateStaffResponse,
+    DeleteStaffResponse,
+} from '../types/staff.types';
+export type { StaffRole, CreateStaffRequest, UpdateStaffRequest } from '../types/staff.types';
 export const staffKeys = {
     all: queryKeys.staff,
     list: () => [...queryKeys.staff, 'list'] as const,
@@ -43,6 +43,37 @@ export const useCreateStaffMutation = () => {
                     data: { staff: [response.data.staff, ...staff] },
                 };
             });
+        },
+    });
+};
+
+export const useUpdateStaffMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({ id, ...staffData }: { id: number } & UpdateStaffRequest): Promise<UpdateStaffResponse> => (
+            apiRequest(`/staff/${encodeURIComponent(id)}`, { method: 'PUT', body: staffData })
+        ),
+        onSuccess: (response) => {
+            if (response.success) {
+                return queryClient.invalidateQueries({ queryKey: staffKeys.list() });
+            }
+        },
+    });
+};
+
+export const useDeleteStaffMutation = () => {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (id: number): Promise<DeleteStaffResponse> => apiRequest(
+            `/staff/${encodeURIComponent(id)}`,
+            { method: 'DELETE' },
+        ),
+        onSuccess: (response) => {
+            if (response.success) {
+                return queryClient.invalidateQueries({ queryKey: staffKeys.list() });
+            }
         },
     });
 };

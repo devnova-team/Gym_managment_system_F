@@ -1,5 +1,10 @@
+import RoleGuard from '@/shared/auth/RoleGuard';
 import CommunicationPage from '@/features/communication/pages/CommunicationPage';
 
 export default function DashboardCommunicationRoute() {
-    return <CommunicationPage />;
+    return (
+        <RoleGuard allowedRoles={['owner', 'receptionist']}>
+            <CommunicationPage />
+        </RoleGuard>
+    );
 }
