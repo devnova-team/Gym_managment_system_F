@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     compareCategoryTotals,
     expensePercentage,
-} from '@/features/expenses/categoryMoney';
+} from '@/features/expenses/utils/categoryMoney';
 import {
     decimalStringToMinorUnits,
     formatEgpMoney,

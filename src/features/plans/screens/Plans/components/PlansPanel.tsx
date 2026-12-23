@@ -4,9 +4,9 @@ import ConfirmModal from '@/shared/components/ui/ConfirmModal/index';
 import { useToast } from '@/shared/providers/ToastContext';
 import { usePlans } from '@/features/plans/hooks/usePlans';
 import { getApiErrorMessage } from '@/shared/utils/apiErrors';
-import SubscriptionsErrorState from '@/features/subscriptions/screens/Subscriptions/components/SubscriptionsErrorState';
-import PlanFormModal from '@/features/plans/screens/PlanFormModal';
-import PlansTable from '@/features/plans/screens/PlansTable';
+import LoadErrorState from '@/shared/components/ui/LoadErrorState';
+import PlanFormModal from '@/features/plans/screens/Plans/form/PlanFormModal';
+import PlansTable from '@/features/plans/screens/Plans/table/PlansTable';
 
 // A 422 without field errors on delete means the plan still has active subscriptions.
 const getDeleteErrorMessage = (error, t) => (
@@ -37,7 +37,7 @@ const PlansPanel = ({ form, onCreate, onEdit, onCloseForm }) => {
 
     if (isError) {
         return (
-            <SubscriptionsErrorState
+            <LoadErrorState
                 onRetry={refetch}
                 isRetrying={isFetching}
                 titleKey="plans.loadErrorTitle"

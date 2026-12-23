@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { RiCheckLine, RiVipDiamondLine } from 'react-icons/ri';
 import { DynamicFormModal } from '@/shared/components/ui/DynamicForm/index';
-import { usePlanForm } from '@/features/plans/screens/usePlanForm';
+import { usePlanForm } from '@/features/plans/screens/Plans/form/usePlanForm';
 
 const PlanFormModal = ({ opened, plan, onClose }) => {
     const { t } = useTranslation();

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Tabs, Text, Textarea } from '@mantine/core';
 import { FiEdit2, FiMessageCircle, FiRefreshCw, FiSave, FiX } from 'react-icons/fi';
-import  useAuth  from '../../../auth/hooks/useAuth';
+import useAuth from '@/features/auth/hooks/useAuth';
 import {
     useMessageTemplatesQuery,
     useSegmentedMembersQuery,

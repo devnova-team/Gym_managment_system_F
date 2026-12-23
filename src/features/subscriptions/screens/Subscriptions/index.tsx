@@ -3,7 +3,7 @@ import { Box, Stack } from '@mantine/core';
 import { useSubscriptionsPage } from '@/features/subscriptions/screens/Subscriptions/hooks/useSubscriptionsPage';
 import SubscriptionsHeader from '@/features/subscriptions/screens/Subscriptions/components/SubscriptionsHeader';
 import SubscriptionsFilters from '@/features/subscriptions/screens/Subscriptions/components/SubscriptionsFilters';
-import SubscriptionsErrorState from '@/features/subscriptions/screens/Subscriptions/components/SubscriptionsErrorState';
+import LoadErrorState from '@/shared/components/ui/LoadErrorState';
 import SubscriptionsTable from '@/features/subscriptions/screens/Subscriptions/table/index';
 import SubscriptionFormModal from '@/features/subscriptions/screens/Subscriptions/form/index';
 
@@ -40,7 +40,7 @@ const Subscriptions = () => {
                     onAction={canManageSubscriptions ? openCreateForm : undefined}
                 />
                 {isError ? (
-                    <SubscriptionsErrorState onRetry={refetch} isRetrying={isFetching} />
+                    <LoadErrorState onRetry={refetch} isRetrying={isFetching} />
                 ) : (
                     <Stack gap="lg">
                         <SubscriptionsFilters

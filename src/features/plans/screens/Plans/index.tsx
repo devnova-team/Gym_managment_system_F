@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Box, Button, Card, Group, Stack, Text, Title } from '@mantine/core';
 import { FiPlus } from 'react-icons/fi';
 import { usePlans } from '@/features/plans/hooks/usePlans';
-import PlansPanel from '@/features/plans/screens/PlansPanel';
+import PlansPanel from '@/features/plans/screens/Plans/components/PlansPanel';
 
 const Plans = () => {
     const { t } = useTranslation();

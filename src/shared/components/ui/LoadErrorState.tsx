@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Paper } from '@mantine/core';
 import { RiErrorWarningLine, RiRefreshLine } from 'react-icons/ri';
 
-const SubscriptionsErrorState = ({
+const LoadErrorState = ({
     onRetry,
     isRetrying,
     titleKey = 'subscriptions.loadErrorTitle',
@@ -36,4 +36,4 @@ const SubscriptionsErrorState = ({
     );
 };
 
-export default SubscriptionsErrorState;
+export default LoadErrorState;

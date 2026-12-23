@@ -1,5 +1,5 @@
-import RoleGuard from '@/shared/auth/RoleGuard';
-import StorePage from '@/features/dashboard/pages/StorePage';
+import RoleGuard from '@/features/auth/guards/RoleGuard';
+import StorePage from '@/features/store/pages/StorePage';
 
 export default function DashboardStoreRoute() {
     return <RoleGuard><StorePage /></RoleGuard>;

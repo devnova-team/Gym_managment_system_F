@@ -1,5 +1,5 @@
 import { lastDayOfMonth } from '@/shared/utils/date';
-import type { ExpensePeriod } from '@/features/expenses/params';
+import type { ExpensePeriod } from '@/features/expenses/utils/params';
 
 export function resolveExpensePeriod(period: ExpensePeriod) {
     let startMonth = 1;

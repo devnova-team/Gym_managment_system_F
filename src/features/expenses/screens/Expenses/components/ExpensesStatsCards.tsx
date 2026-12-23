@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Card, Group, Stack, Text, ThemeIcon, Title } from '@mantine/core';
 import { RiPieChart2Line, RiWallet3Line } from 'react-icons/ri';
 import { formatEgpMoney } from '@/shared/utils/money';
-import { expensePercentage } from '@/features/expenses/categoryMoney';
+import { expensePercentage } from '@/features/expenses/utils/categoryMoney';
 
 const ExpensesStatsCards = ({ stats, isDarkMode, periodLabel }) => {
     const { t, i18n } = useTranslation();

@@ -7,8 +7,8 @@ import {
     monthlySummaryQueryOptions,
     useExpensesQuery,
 } from '@/features/expenses/api/expensesQueries';
-import { normalizeExpensePeriod, normalizeExpenseListParams, type ExpenseListParams } from '@/features/expenses/params';
-import { resolveExpensePeriod } from '@/features/expenses/period';
+import { normalizeExpensePeriod, normalizeExpenseListParams, type ExpenseListParams } from '@/features/expenses/utils/params';
+import { resolveExpensePeriod } from '@/features/expenses/utils/period';
 import { currentMonthInCairo, isRealCalendarDate } from '@/shared/utils/date';
 import { EXPENSE_CATEGORIES, type ExpenseCategory, type MonthlyExpenseSummaryResponse } from '@/features/expenses/types';
 import {
@@ -16,7 +16,7 @@ import {
     minorUnitsToDecimal,
     sumMinorUnits,
 } from '@/shared/utils/money';
-import { rankCategoryTotals } from '@/features/expenses/categoryMoney';
+import { rankCategoryTotals } from '@/features/expenses/utils/categoryMoney';
 
 export const useExpenses = () => {
     const [searchParams, setSearchParams] = useSearchParams() as [

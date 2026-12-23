@@ -25,7 +25,7 @@ import { getApiErrorMessage } from '@/shared/utils/apiErrors';
 import { formatDate } from '@/shared/utils/formatters';
 import { useToast } from '@/shared/providers/ToastContext';
 import ConfirmModal from '@/shared/components/ui/ConfirmModal';
-import type { StaffMember, StaffRole } from '@/features/staff/types/staff.types';
+import type { StaffMember, StaffRole } from '@/features/staff/types';
 
 const inputClasses = {
     input: 'bg-slate-50! dark:bg-white/5! border-slate-200! dark:border-white/10! text-slate-900! dark:text-white! rounded-xl!',

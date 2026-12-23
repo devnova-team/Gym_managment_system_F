@@ -8,8 +8,8 @@ import type {
     CreateStaffResponse,
     UpdateStaffResponse,
     DeleteStaffResponse,
-} from '../types/staff.types';
-export type { StaffRole, CreateStaffRequest, UpdateStaffRequest } from '../types/staff.types';
+} from '@/features/staff/types';
+export type { StaffRole, CreateStaffRequest, UpdateStaffRequest } from '@/features/staff/types';
 export const staffKeys = {
     all: queryKeys.staff,
     list: () => [...queryKeys.staff, 'list'] as const,
