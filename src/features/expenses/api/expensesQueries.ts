@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useRef } from 'react';
 import { apiRequest } from '@/shared/api/httpClient';
 import { queryKeys } from '@/shared/api/queryKeys';
-import { normalizeExpenseListParams, type ExpenseListParams } from '@/features/expenses/params';
+import { normalizeExpenseListParams, type ExpenseListParams } from '@/features/expenses/utils/params';
 import { expenseChanged } from '@/shared/api/invalidation';
 import { isRealCalendarDate, isValidMonth } from '@/shared/utils/date';
 import { decimalStringToMinorUnits, minorUnitsToDecimal, sumMinorUnits } from '@/shared/utils/money';

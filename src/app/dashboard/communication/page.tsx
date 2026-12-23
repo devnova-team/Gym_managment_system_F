@@ -1,4 +1,4 @@
-import RoleGuard from '@/shared/auth/RoleGuard';
+import RoleGuard from '@/features/auth/guards/RoleGuard';
 import CommunicationPage from '@/features/communication/pages/CommunicationPage';
 
 export default function DashboardCommunicationRoute() {

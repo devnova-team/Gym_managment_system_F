@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Box, SegmentedControl, Stack } from '@mantine/core';
-import SubscriptionsErrorState from '@/features/subscriptions/screens/Subscriptions/components/SubscriptionsErrorState';
+import LoadErrorState from '@/shared/components/ui/LoadErrorState';
 import { VIEWS, useAttendancePage } from './hooks/useAttendancePage';
 import AttendanceHeader from './components/AttendanceHeader';
 import AttendanceStats from './components/AttendanceStats';
@@ -57,7 +57,7 @@ const Attendance = () => {
                     />
 
                     {page.isError ? (
-                        <SubscriptionsErrorState
+                        <LoadErrorState
                             onRetry={page.refetch}
                             isRetrying={page.isFetching}
                             titleKey="attendance.loadErrorTitle"

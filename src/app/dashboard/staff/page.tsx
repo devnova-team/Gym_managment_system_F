@@ -1,4 +1,4 @@
-import RoleGuard from '@/shared/auth/RoleGuard';
+import RoleGuard from '@/features/auth/guards/RoleGuard';
 import StaffPage from '@/features/staff/pages/StaffPage';
 
 export default function DashboardStaffRoute() {

@@ -1,4 +1,4 @@
-import RoleGuard from '@/shared/auth/RoleGuard';
+import RoleGuard from '@/features/auth/guards/RoleGuard';
 import EquipmentPage from '@/features/equipment/pages/EquipmentPage';
 
 export default function DashboardEquipmentRoute() {

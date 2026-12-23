@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeExpenseListParams, normalizeExpensePeriod } from '@/features/expenses/params';
-import { resolveExpensePeriod } from '@/features/expenses/period';
+import { normalizeExpenseListParams, normalizeExpensePeriod } from '@/features/expenses/utils/params';
+import { resolveExpensePeriod } from '@/features/expenses/utils/period';
 
 describe('expense parameter normalisation', () => {
     it('normalises categories, pages and valid ranges deterministically', () => {

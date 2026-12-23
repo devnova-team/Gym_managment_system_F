@@ -1,4 +1,4 @@
-import RoleGuard from '@/shared/auth/RoleGuard';
+import RoleGuard from '@/features/auth/guards/RoleGuard';
 import ExpensesPage from '@/features/expenses/pages/ExpensesPage';
 
 export default function DashboardExpensesRoute() {

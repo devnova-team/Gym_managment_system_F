@@ -4,8 +4,8 @@ import { Skeleton, Button } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
 import { HiOutlinePlus } from "react-icons/hi2";
 
-import { memberValidationSchema } from "@/features/members/screens/Members/validation/MemberValidation";
-import { getMemberFields } from "@/features/members/screens/Members/validation/memberFields";
+import { memberValidationSchema } from "@/features/members/validation/MemberValidation";
+import { getMemberFields } from "@/features/members/screens/Members/form/memberFields";
 import {
   useMembersQuery,
   useCreateMemberMutation,

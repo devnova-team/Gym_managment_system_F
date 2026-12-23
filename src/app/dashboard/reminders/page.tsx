@@ -1,4 +1,4 @@
-import RoleGuard from '@/shared/auth/RoleGuard';
+import RoleGuard from '@/features/auth/guards/RoleGuard';
 import RemindersPage from '@/features/reminders/pages/RemindersPage';
 
 export default function DashboardRemindersRoute() {

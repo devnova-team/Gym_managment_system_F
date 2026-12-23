@@ -2,7 +2,7 @@ import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
 import '@/app/globals.css';
 import { Suspense } from 'react';
-import Providers from '@/shared/components/Providers';
+import Providers from '@/app-shell/providers/Providers';
 import '@/app/metadata.css';
 
 export const metadata = {

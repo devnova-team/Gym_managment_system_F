@@ -11,12 +11,12 @@ import {
   RiVipCrownLine,
 } from "react-icons/ri";
 import { FiActivity, FiUsers } from "react-icons/fi";
-import SharedTabs from "@/shared/navigation/SharedTabs";
+import SharedTabs from "@/app-shell/navigation/SharedTabs";
 import Logo from "@/shared/components/ui/Logo";
-import NavBar from "@/shared/navigation/NavBar";
-import DashboardFooter from "@/shared/components/ui/DashboardFooter";
+import NavBar from "@/app-shell/navigation/NavBar";
+import DashboardFooter from "@/app-shell/layout/DashboardFooter";
 import { AuthContext } from "@/features/auth/context/AuthProvider";
-import DashboardFeatureRoutes from "@/features/dashboard/screens/DashboardFeatureRoutes";
+import DashboardFeatureRoutes from "@/app-shell/navigation/DashboardFeatureRoutes";
 
 const TAB_VALUES_TEMPLATE: Array<{
   id: number;

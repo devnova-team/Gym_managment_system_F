@@ -119,21 +119,35 @@ Feature Assignment
 ```
 
 ### Folder Placement Conventions
-- App Router routes and layouts live in: `src/app/`
-- Feature components, hooks, API access, services, and validation live in: `src/features/<feature>/`
-- Existing dashboard UI implementations live in: `src/screens/`
-- Reusable components used across features live in: `src/components/`
+- App Router routes and layouts live in: `src/app/` (keep pages thin: import a page from its feature)
+- App-wide layout, navigation, and root providers live in: `src/app-shell/`
+- Everything owned by one feature lives in: `src/features/<feature>/`
+- Code reused by several features, with no feature knowledge, lives in: `src/shared/`
 - Server-only session, permission, and backend access code lives in: `src/server/`
-- Global providers and shared hooks live in: `src/shared/`
-- Redux store setup lives in: `src/store/store.js`
-- ⚠️ **Path Casing**: Always use lowercase for folder names in imports:
-  ```javascript
-  // ✅ Correct
-  import MembersPage from '../features/members/components/MembersPage';
-  import Loader from '../components/Loader';
+- Long-form feature documentation lives in: `docs/<feature>/`
 
-  // ❌ INCORRECT (case-sensitive on production hosts)
-  import MembersPage from '../Features/Members/components/MembersPage';
+Create only the folders a feature needs:
+```
+src/features/<feature>/
+├── api/            # TanStack Query options, queries, and mutations
+├── hooks/          # Hooks used across the feature
+├── pages/          # Client entry points imported by src/app
+├── screens/<Name>/ # index.tsx plus components/, form/, table/, hooks/
+├── validation/     # yup schemas
+├── utils/          # Pure helpers (domain/ for larger business rules)
+├── types.ts
+└── __tests__/
+```
+
+Import direction: `app` → `app-shell` → `features` → `shared`. `shared` must never import from `features` or `app-shell`.
+
+- ⚠️ **Path Casing**: Use the `@/` alias and match folder casing exactly (production hosts are case-sensitive):
+  ```typescript
+  // ✅ Correct
+  import MembersPage from '@/features/members/pages/MembersPage';
+
+  // ❌ INCORRECT
+  import MembersPage from '@/Features/Members/pages/MembersPage';
   ```
 
 ---
